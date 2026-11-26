@@ -310,7 +310,9 @@ class MatchesService:
         precedent as express_interest's guard against regressing past
         Mutual."""
         row = self._load_pair_row(subject_user, match_id)
-        if row.state not in ("viewed", "interested", "mutual", "chatting", "contact_shared"):
+        # "suggested" included: a pass on a match not opened yet is still a
+        # pass, and refusing it made the decision silently not count.
+        if row.state not in ("suggested", "viewed", "interested", "mutual", "chatting", "contact_shared"):
             raise InvalidStateTransition(row.state)
 
         row.rejection_reason = reason

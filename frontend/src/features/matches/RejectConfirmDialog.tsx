@@ -14,7 +14,7 @@ const REASONS: [RejectionReason, string][] = [
   ['budget', 'Budget'],
   ['location', 'Location'],
   ['found_elsewhere', 'Found a place'],
-  ['not_interested', 'Not for me'],
+  ['not_interested', 'Just not a fit'],
   ['safety', 'Felt unsafe'],
   ['other', 'Other'],
 ]
@@ -79,18 +79,22 @@ export function RejectConfirmDialog({
           {mutation.error instanceof ApiError ? mutation.error.message : 'Could not update this match.'}
         </p>
       )}
+      {/* The pass is only sent by this button. It used to be faint red text
+          under a full-size "Keep the match", so a reason chip could be
+          mistaken for the action and the dialog closed with nothing sent. */}
       <div className="flex flex-col gap-2.5">
-        <Button variant="secondary" onClick={onClose} className="w-full">
-          Keep the match
-        </Button>
         <Button
-          variant="danger"
+          variant="destructive"
           onClick={() => mutation.mutate()}
-          disabled={mutation.isPending}
+          loading={mutation.isPending}
           className="w-full"
         >
           Not going ahead
         </Button>
+        <Button variant="secondary" onClick={onClose} className="w-full">
+          Keep the match
+        </Button>
+        <p className="text-[12px] text-cohab-subtle text-center mt-1">Your list learns from every pass.</p>
       </div>
     </Dialog>
   )

@@ -99,3 +99,22 @@ def test_rejections_after_chat_are_not_used(client: TestClient, db_session: Sess
 
 def test_taste_requires_login(client: TestClient) -> None:
     assert client.get("/me/taste").status_code == 401
+
+
+def test_each_yes_and_each_pass_moves_the_count_even_unopened(client: TestClient, asha: str) -> None:
+    """Regression: a pass on a match the member had not opened yet ("suggested")
+    was refused with 409, so the decision silently never counted."""
+    items = client.get("/matches?limit=60").json()
+    if len(items) < 2:
+        pytest.skip("seeded pool too small for this member")
+    assert client.get("/me/taste").json()["decisions"] == 0
+
+    assert client.post(f"/matches/{items[0]['match_id']}/interest").status_code == 200
+    one = client.get("/me/taste").json()
+    assert (one["decisions"], one["positives"], one["negatives"]) == (1, 1, 0)
+
+    # No explanation fetch first: the match is still "suggested".
+    resp = client.post(f"/matches/{items[1]['match_id']}/reject", json={"reason": "not_interested"})
+    assert resp.status_code == 200, resp.text
+    two = client.get("/me/taste").json()
+    assert (two["decisions"], two["positives"], two["negatives"]) == (2, 1, 1)

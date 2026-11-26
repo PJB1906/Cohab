@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { matchesApi } from '@/api/matches'
 import { feedbackApi } from '@/api/feedback'
+import { tasteApi } from '@/api/v2'
 import { AppShell } from '@/components/AppShell'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ArrowRight, Heart, House, MessageCircle, X } from 'lucide-react'
@@ -41,6 +42,10 @@ export function MatchDetail() {
     queryFn: () => feedbackApi.pending(),
   })
   const pendingHere = pending?.find((p) => p.match_id === matchId)
+
+  // Shown under the actions after a yes, so the learning is visible where the
+  // decision is made, not only on the list page.
+  const { data: taste } = useQuery({ queryKey: ['me', 'taste'], queryFn: tasteApi.get, staleTime: 30_000 })
 
   const interestMutation = useMutation({
     mutationFn: () => matchesApi.expressInterest(matchId!),
@@ -95,7 +100,7 @@ export function MatchDetail() {
   const alreadyInterested = data.you_expressed_interest
   const canChat = ['mutual', 'chatting', 'contact_shared', 'cohabiting'].includes(data.state)
   const canConfirmMoveIn = data.state === 'contact_shared'
-  const canReject = ['viewed', 'interested', 'mutual', 'chatting', 'contact_shared'].includes(data.state)
+  const canReject = ['suggested', 'viewed', 'interested', 'mutual', 'chatting', 'contact_shared'].includes(data.state)
 
   const primaryLabel = canConfirmMoveIn
     ? 'Confirm move-in'
@@ -117,7 +122,11 @@ export function MatchDetail() {
     ? "Once you've both moved in, confirm here — we'll check in on how it's going."
     : canChat
       ? "It's a mutual match — you can both see this conversation."
-      : "They'll see that you're interested. It becomes mutual only if they are too."
+      : alreadyInterested && taste
+        ? taste.active
+          ? `Interest sent. Your list is re-ranked from your ${taste.decisions} decisions.`
+          : `Interest sent. Your list learned from this: ${taste.decisions} of ${taste.decisions + taste.needed} decisions.`
+        : "They'll see that you're interested. It becomes mutual only if they are too."
 
   const firstName = data.candidate_name.split(' ')[0]
   const chemistryRows: ChemistryRow[] = Object.entries(data.breakdown).map(([attr, cell]) => ({
