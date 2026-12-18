@@ -1,5 +1,5 @@
 # Render deploy image (docs/DECISIONS.md). Multi-stage: build the frontend
-# with Node, run the backend with Python — CLAUDE.md's same-origin design
+# with Node, run the backend with Python. Serving both on one origin
 # (FastAPI serves the built bundle) means one image, one container, one
 # Render web service.
 

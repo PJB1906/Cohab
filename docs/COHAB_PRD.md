@@ -635,7 +635,7 @@ The hardest problem in v1, and the one most likely to sink the pilot. On day one
 
 | Phase | Deliverable |
 |---|---|
-| 0 | Repo, Docker Postgres, FastAPI skeleton, `CLAUDE.md` |
+| 0 | Repo, Docker Postgres, FastAPI skeleton, repository conventions |
 | 1 | Schema, migrations, crude seed data |
 | 2 | Matching engine, headless, unit tested ← critical path |
 | 3 | Realistic seed generator, weight tuning, embeddings |

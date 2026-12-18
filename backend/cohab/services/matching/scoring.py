@@ -3,7 +3,7 @@
 Computes S(a→b) under A's weights and S(b→a) under B's, combines them with the
 harmonic mean so a match that suits only one party cannot hide (spec §6.3), and
 returns the full per-attribute breakdown plus the `weight_set_id` the score was
-computed under (immutability guarantee, spec §6.5 / CLAUDE.md).
+computed under (immutability guarantee, spec §6.5).
 """
 
 from __future__ import annotations

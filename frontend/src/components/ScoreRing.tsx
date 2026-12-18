@@ -1,9 +1,7 @@
-import { motion } from 'motion/react'
+import { useEffect, useRef } from 'react'
+import { easeOut, whenVisible } from '@/lib/motion'
 import { scoreBand, BAND_COLOR } from '@/lib/score'
 
-/** The match score as a ring that draws itself in when it scrolls into view:
- * a track, then an arc in the band colour (cobalt strong, grey good, coral
- * fair). The number inside counts up. */
 export function ScoreRing({
   pct,
   size = 104,
@@ -18,14 +16,27 @@ export function ScoreRing({
   track?: string
   children?: React.ReactNode
 }) {
+  const arc = useRef<SVGCircleElement>(null)
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   const dash = (Math.max(0, Math.min(100, pct)) / 100) * c
+  useEffect(() => {
+    const el = arc.current
+    if (el)
+      return whenVisible(el, () => {
+        el.animate?.([{ strokeDashoffset: String(c) }, { strokeDashoffset: String(c - dash) }], {
+          duration: 520,
+          easing: easeOut,
+        })
+      })
+  }, [c, dash])
+
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
-        <motion.circle
+        <circle
+          ref={arc}
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -33,10 +44,8 @@ export function ScoreRing({
           stroke={BAND_COLOR[scoreBand(pct)]}
           strokeWidth={stroke}
           strokeLinecap="round"
-          initial={{ strokeDasharray: `0 ${c}` }}
-          whileInView={{ strokeDasharray: `${dash} ${c}` }}
-          viewport={{ once: true, amount: 0.6 }}
-          transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+          strokeDasharray={c}
+          strokeDashoffset={c - dash}
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">{children}</div>

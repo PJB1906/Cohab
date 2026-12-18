@@ -32,7 +32,7 @@ Open http://127.0.0.1:8000/ in a browser.
 
 | Screen | Actions |
 | --- | --- |
-| Matches | Compare two or three people, open a score, browse areas, ask Groq or expand room costs |
+| Matches | Compare two or three people, open a score, browse areas, use Ask Cohab or expand room costs |
 | Saved | Open Details & note to add a private reminder |
 | Chats | Open Plan together to discuss habits, choose viewings and agree on house rules |
 | Campus | Join student polls or opt in to groups of three or four |

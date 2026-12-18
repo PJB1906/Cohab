@@ -1,6 +1,6 @@
 """Registration, email-OTP verification and login — build plan §4 Phase 4.
 
-Framework-free per CLAUDE.md: raises plain exceptions the API layer
+The service raises plain exceptions the API layer
 translates to HTTP status codes, never touches a `Request`/`Response`.
 """
 

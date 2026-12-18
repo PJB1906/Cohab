@@ -32,11 +32,16 @@ export function Chemistry({
   dark?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [shown, setShown] = useState(() => prefersReducedMotion())
+  const reduced = prefersReducedMotion()
+  const [shown, setShown] = useState(reduced)
 
   useEffect(() => {
     if (shown || !ref.current) return
     const el = ref.current
+    if (!('IntersectionObserver' in window)) {
+      setShown(true)
+      return
+    }
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -82,8 +87,8 @@ export function Chemistry({
           <li key={r.key} className="grid grid-cols-[1fr_auto_1fr] gap-x-3 items-center">
             <div className="flex justify-end">
               <div
-                className={cn('h-[14px] rounded-l-full transition-[width] ease-[cubic-bezier(.22,1,.36,1)]', tone(r))}
-                style={{ width: shown ? `${Math.max(3, r.you * 100)}%` : '0%', transitionDuration: '900ms', transitionDelay: `${i * 45}ms` }}
+                className={cn('h-[14px] rounded-l-full origin-right motion-safe:transition-transform motion-safe:duration-300 ease-[cubic-bezier(.22,1,.36,1)]', tone(r))}
+                style={{ width: `${Math.max(3, r.you * 100)}%`, transform: shown ? "scaleX(1)" : "scaleX(0)", transitionDelay: reduced ? '0ms' : `${Math.min(i, 6) * 18}ms` }}
                 title={`${Math.round(r.you * 100)}% for you`}
               />
             </div>
@@ -97,8 +102,8 @@ export function Chemistry({
             </span>
             <div className="flex justify-start">
               <div
-                className={cn('h-[14px] rounded-r-full transition-[width] ease-[cubic-bezier(.22,1,.36,1)]', tone(r))}
-                style={{ width: shown ? `${Math.max(3, r.them * 100)}%` : '0%', transitionDuration: '900ms', transitionDelay: `${i * 45}ms` }}
+                className={cn('h-[14px] rounded-r-full origin-left motion-safe:transition-transform motion-safe:duration-300 ease-[cubic-bezier(.22,1,.36,1)]', tone(r))}
+                style={{ width: `${Math.max(3, r.them * 100)}%`, transform: shown ? "scaleX(1)" : "scaleX(0)", transitionDelay: reduced ? '0ms' : `${Math.min(i, 6) * 18}ms` }}
                 title={`${Math.round(r.them * 100)}% for them`}
               />
             </div>

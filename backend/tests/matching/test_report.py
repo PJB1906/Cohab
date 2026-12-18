@@ -4,7 +4,7 @@ from `tuning.py`/`evaluation.py`'s `{median:g}` formatting. `report.py` has
 no other tests (it's a manually-run stdout script, per its own module
 docstring); this is a minimal, direct regression test for that one bug,
 mirroring how the rest of `services/matching/` is required to have tests
-(CLAUDE.md) without needing the full DB-backed candidate pool the script
+without needing the full DB-backed candidate pool the script
 itself runs against.
 """
 

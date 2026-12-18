@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, Check } from 'lucide-react'
 import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/client'
@@ -9,13 +8,6 @@ import { Logo } from '@/components/Logo'
 import { cn } from '@/lib/utils'
 
 type Mode = 'login' | 'reset' | 'code'
-
-const swap = {
-  initial: { opacity: 0, y: 14, filter: 'blur(4px)' },
-  animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
-  exit: { opacity: 0, y: -10, filter: 'blur(4px)' },
-  transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const },
-}
 
 function Field({
   id,
@@ -119,11 +111,10 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
     <div className="flex flex-col w-full max-w-[440px] mx-auto">
       <Logo className="mb-6 cohab-desktop:hidden" />
 
-      <AnimatePresence mode="wait" initial={false}>
+      <div className="auth-forms">
         {mode === 'login' && (
-          <motion.form
+          <form
             key="login"
-            {...swap}
             onSubmit={(e) => {
               e.preventDefault()
               run(async () => {
@@ -204,13 +195,12 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
             <Button type="button" variant="secondary" size="lg" onClick={onSwitchToSignup} className="w-full">
               Create an account
             </Button>
-          </motion.form>
+          </form>
         )}
 
         {mode === 'reset' && (
-          <motion.form
+          <form
             key="reset"
-            {...swap}
             onSubmit={(e) => {
               e.preventDefault()
               run(async () => {
@@ -243,13 +233,12 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
               Email me a code
             </Button>
             <BackLink onClick={() => go('login')} />
-          </motion.form>
+          </form>
         )}
 
         {mode === 'code' && (
-          <motion.form
+          <form
             key="code"
-            {...swap}
             onSubmit={(e) => {
               e.preventDefault()
               run(async () => {
@@ -316,9 +305,9 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
                 Send a new code
               </button>
             </div>
-          </motion.form>
+          </form>
         )}
-      </AnimatePresence>
+      </div>
 
       <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 mt-8 text-[12.5px] text-cohab-subtle">
         <span className="inline-flex items-center gap-1.5">

@@ -35,7 +35,7 @@ function Portrait({ item }: { item: MatchListItem }) {
       style={photo ? undefined : { background: id.bg }}
     >
       {photo ? (
-        <img src={photo} alt="" className="size-full object-cover" />
+        <img src={photo} loading="lazy" decoding="async" alt="" className="size-full object-cover" />
       ) : (
         <span className="poster text-[23px] sm:text-[32px]" style={{ color: id.fg }}>
           {initials(item.candidate_name)}

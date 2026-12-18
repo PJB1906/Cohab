@@ -134,8 +134,16 @@ textarea::placeholder {
 @layer components {
 /* The poster voice: Archivo squeezed to its narrowest, blackest cut, in caps.
    For headlines and big numbers only, never for running text. */
+/* Match the condensed headline width while the variable font downloads.
+   Unitless line-height keeps the reserved height of each line stable. */
+@font-face {
+  font-family: "Poster fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 900;
+  size-adjust: 68%;
+}
 .poster {
-  font-family: var(--font-display);
+  font-family: 'Archivo Variable', 'Poster fallback', sans-serif;
   font-stretch: 62%;
   font-weight: 900;
   text-transform: uppercase;
@@ -226,33 +234,11 @@ textarea::placeholder {
 
 
 /* ---------------------------------------------------------------------------
-   Motion layer (docs/DECISIONS.md D-12). Everything below is additive: no
-   rule here changes a colour, a size or a position at rest. Timings and
-   easings mirror the tokens in `src/lib/motion.ts` — change both together.
+   Content is visible at rest, including during fast scrolling.
    --------------------------------------------------------------------------- */
-
-/* Pre-hide reveal targets in CSS rather than in JS, so there is no visible
-   flash of settled content before GSAP's first frame. Scoped to the
-   `data-motion` flag that `lib/motion.ts` sets on evaluation: if the bundle
-   never loads, or the visitor has asked for reduced motion, this rule simply
-   does not apply and everything renders visible.
-
-   The `[data-reveal-item]` half is additionally scoped to a
-   `[data-reveal-root]` ancestor — the element `RevealGroup` renders. Only
-   that component ever reveals these items, so an item placed outside one
-   (easy to do: the card component carries the marker, the container is what
-   opts in) must not be pre-hidden, or it would stay invisible forever with
-   nothing to un-hide it. Scoped this way it simply renders without motion. */
-html[data-motion='on'] [data-reveal],
-html[data-motion='on'] [data-reveal-root] [data-reveal-item] {
-  opacity: 0;
-}
-
-/* Anchor jumps and the odd programmatic scroll; GSAP drives its own tweens
-   and is unaffected by this. */
-html {
-  scroll-behavior: smooth;
-}
+html { scroll-behavior: smooth; }
+html[data-reduce="yes"] { scroll-behavior: auto; }
+.reading-progress { transform-origin: left; transform: scaleX(0); }
 
 /* A visible, on-brand focus ring. The mockups never drew one — but every
    interactive surface in this app is reachable by keyboard, and a premium
@@ -272,13 +258,12 @@ html {
   transition:
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
-/* On a void canvas a drop shadow is invisible, so the lift reads through a
-   brightening hairline instead — Modal's own depth mechanism. */
-.cohab-lift:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lift);
+@media (hover: hover) and (pointer: fine) {
+  .cohab-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
 }
 .cohab-lift:active {
   transform: translateY(0);
@@ -297,7 +282,7 @@ html {
   transition-duration: 0.18s;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
-.cohab-press:active:not(:disabled) {
+.cohab-press:active:not(:disabled, .btn-ink) {
   transform: scale(0.975);
 }
 
@@ -352,11 +337,6 @@ html {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  [data-reveal],
-  [data-reveal-item] {
-    opacity: 1 !important;
-    transform: none !important;
   }
   .cohab-lift,
   .cohab-press,
@@ -466,7 +446,8 @@ html {
     0 1px 2px rgb(13 15 20 / 0.2),
     0 14px 28px -14px rgb(13 15 20 / 0.6);
   transition:
-    color 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms ease-out,
+    color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
     translate 0.25s cubic-bezier(0.22, 1, 0.36, 1),
     scale 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.3s ease;
@@ -478,8 +459,9 @@ html {
   inset: 0;
   z-index: -1;
   background: var(--btn-fill);
-  clip-path: circle(0px at var(--fx) 50%);
-  transition: clip-path 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scaleX(0);
+  transform-origin: var(--fx) center;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .btn-ink::after {
   content: '';
@@ -496,10 +478,14 @@ html {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='40' viewBox='0 0 132 40' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M1 40V25l11-9 11 9v15M23 40V17h17v23M40 40V27l9-7 9 7v13M58 40V14l13-10 13 10v26M84 40V24h14v16M98 40V22l9-8 9 8v18M116 40V28l7-6 8 6'/%3E%3Cpath d='M64 20h4v6h-4zM74 20h4v6h-4zM28 23h4v5h-4zM89 29h4v5h-4zM104 27h4v5h-4z'/%3E%3C/svg%3E") repeat-x left bottom / auto 100%;
   transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
 }
-.btn-ink:hover { color: var(--btn-fill-fg); translate: 0 -1px; }
-.btn-ink:hover::before { clip-path: circle(160% at var(--fx) 50%); }
-.btn-ink:hover::after { transform: translateX(-36px); opacity: 0.22; }
-.btn-ink:active { scale: 0.97; translate: 0 0; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-ink:not(:disabled):hover { color: var(--btn-fill-fg); translate: 0 -1px; }
+  .btn-ink:not(:disabled):hover::before { transform: scaleX(1); }
+  .btn-ink:not(:disabled):hover::after { transform: translateX(-36px); opacity: 0.22; }
+  .btn-ink:not(:disabled):hover .btn-badge { transform: translateX(2px); }
+  .btn-ink:not(:disabled):hover .btn-badge svg { transform: rotate(0deg); }
+}
+.btn-ink:not(:disabled):active { scale: 0.97; translate: 0 0; }
 .btn-ink:focus-visible { outline: 2px solid var(--color-cohab-primary); outline-offset: 3px; }
 
 .btn-ink--sun { --btn-bg: var(--color-cohab-sun); --btn-fg: var(--color-cohab-on-sun); --btn-fill: #0d0f14; --btn-fill-fg: #ffffff; }
@@ -520,8 +506,6 @@ html {
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .btn-badge svg { transform: rotate(-45deg); transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-.btn-ink:hover .btn-badge { transform: translateX(2px); }
-.btn-ink:hover .btn-badge svg { transform: rotate(0deg); }
 .btn-ink:not(.h-9) .btn-badge { width: 34px; height: 34px; margin-right: -16px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -553,6 +537,19 @@ html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-siz
 
 /* Use individual transforms so entrances preserve the collage's resting angles
    and never compete with the buttons' pointer tracking. */
+@keyframes cohab-read {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes cohab-float {
+  50% { translate: 0 -5px; }
+}
+@keyframes cohab-lift-in {
+  from { opacity: 0.75; translate: 0 6px; }
+}
+@keyframes cohab-message {
+  from { opacity: 0.5; translate: 0 4px; scale: 0.98; }
+}
 @keyframes cohab-arrive {
   from { opacity: 0; translate: 0 var(--entry-distance, 6px); }
   to { opacity: 1; translate: 0 0; }
@@ -570,10 +567,35 @@ html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-siz
   :root:not([data-reduce="yes"]) {
     --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 
-    .home-intro, .home-photos > img, .home-photos > div:first-of-type,
+    @supports (animation-timeline: scroll()) {
+      .reading-progress {
+        animation: cohab-read linear both;
+        animation-timeline: scroll(root block);
+      }
+    }
+    .gallery-action { transition: scale 150ms var(--ease-ui), background-color 150ms; }
+    .gallery-action:active { scale: 0.92; }
+    .message-enter { animation: cohab-message 180ms var(--ease-ui); }
+    .auth-forms > form, .room-photo-preview { animation: cohab-fade 170ms ease-out; }
+    .home-intro, [data-banner-item] { animation: cohab-lift-in 230ms var(--ease-ui); }
+    [data-banner-item] + [data-banner-item] { animation-delay: 30ms; animation-fill-mode: backwards; }
+    .auth-collage [data-depth] { transition: transform 340ms var(--ease-ui); }
+    .auth-collage [data-line] > span, .auth-collage [data-rise] {
+      --entry-distance: 12px;
+      animation: cohab-arrive 300ms var(--ease-ui) backwards;
+    }
+    .auth-collage [data-line]:nth-child(2) > span { animation-delay: 35ms; }
+    .auth-collage [data-line]:nth-child(3) > span { animation-delay: 70ms; }
+    .auth-float {
+      animation-name: cohab-float;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+    }
+
+    .home-photos > img, .home-photos > div:first-of-type,
     .home-photos > div:last-child > span {
       --entry-distance: 12px;
-      animation: cohab-arrive 420ms var(--ease-ui) backwards;
+      animation: cohab-arrive 320ms var(--ease-ui) backwards;
     }
     .home-photos > img:nth-child(2) { animation-delay: 55ms; }
     .home-photos > img:nth-child(3) { animation-delay: 95ms; }
@@ -621,4 +643,9 @@ html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-siz
       .thread-row:hover > svg { translate: 3px 0; }
     }
   }
+}
+
+/* Keep touch scrolling free of continuous background effects. */
+@media (pointer: coarse) {
+  .kenburns, .roof-window { animation: none; }
 }

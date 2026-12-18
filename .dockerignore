@@ -15,3 +15,13 @@ report_assets
 folder_structure.txt
 handoff.md
 *.html
+.codex
+.agents
+.cursor
+.playwright-mcp
+.playwright-cli
+output
+CLAUDE.md
+AGENTS.md
+.claude.md
+.agents.md

@@ -1,6 +1,4 @@
-"""POST /auth/register, /verify, /login, /logout — happy paths and the
-load-bearing failure modes. CRUD tests are optional per CLAUDE.md, but this
-IS the auth surface, so it gets real coverage rather than none."""
+"""Registration, email verification, sign-in and sign-out, including failure cases."""
 
 from __future__ import annotations
 

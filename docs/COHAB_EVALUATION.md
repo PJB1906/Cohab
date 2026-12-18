@@ -86,8 +86,7 @@ attribute gets diluted across the whole vector rather than dragging the
 combined score down sharply — not a bug introduced since. Flagged again
 here rather than adjusted: changing matrix floors or weights to spread the
 distribution further is a matching-design decision, not something this
-evaluation phase should do as a side effect of measuring it (CLAUDE.md's
-"one phase per session" discipline).
+evaluation phase should do as a side effect of measuring it.
 
 ## 3. Ablation — marginal contribution of all 20 scored attributes
 
@@ -215,10 +214,8 @@ This is the expected, anticipated state, not a failure: PRD line 53 states
 plainly that the 90-day survival metric "will not be measurable inside the
 project timeline; the instrumentation is built anyway." No synthetic
 outcome data is substituted to produce a more populated-looking curve
-(D-9.4) — doing so would be exactly the kind of invented-value
-presentation CLAUDE.md forbids, and precisely the circularity §6.6 warns
-against, applied to the metric PRD itself calls out as most sensitive to
-being reported honestly. The estimator's correctness is instead established
+(D-9.4). Substituting invented outcomes would make the evaluation
+circular, as discussed in PRD §6.6. The estimator's correctness is instead established
 by hand-computed unit tests (`tests/matching/test_survival.py`) against a
 worked example — see that file's own comments for the arithmetic.
 

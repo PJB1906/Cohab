@@ -1,4 +1,4 @@
-"""Text similarity behind an interface — COHAB_MATCHING_SPEC.md §7, CLAUDE.md.
+"""Text similarity behind an interface — COHAB_MATCHING_SPEC.md §7.
 
 `TfidfSimilarity` shipped in Phase 2 (build plan §2). `EmbeddingSimilarity`
 (all-MiniLM-L6-v2, spec §7 / PRD §15) is Phase 3's swap-in behind the same
@@ -75,7 +75,7 @@ class TfidfSimilarity:
         return max(0.0, min(1.0, score))
 
     def encode(self, text: str | None) -> list[float] | None:
-        """Transform-only (no fit) — the cache-at-save path (CLAUDE.md, spec
+        """Transform-only (no fit) — the cache-at-save path (spec
         §7). None when there's no text or nothing was ever fit; the caller
         stores that as "no cached vector" rather than a zero vector."""
         if _is_empty(text) or self._vectorizer is None:

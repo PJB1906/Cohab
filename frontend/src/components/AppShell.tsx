@@ -42,7 +42,7 @@ export function AppShell({ children, hideBottomNav }: { children: React.ReactNod
   return (
     <div className={cn(!inThread && 'min-h-dvh', !hideBottomNav && 'pb-[calc(80px+env(safe-area-inset-bottom))] cohab-desktop:pb-0')}>
       <Roofline className="fixed inset-x-0 bottom-0 h-[130px] cohab-desktop:h-[170px] w-full -z-10" />
-      <header className={cn(hideBottomNav && 'hidden cohab-desktop:block', "sticky top-0 z-40 bg-cohab-card/80 backdrop-blur-xl backdrop-saturate-150 border-b border-cohab-border-soft")}>
+      <header className={cn(hideBottomNav && 'hidden cohab-desktop:block', "sticky top-0 z-40 bg-cohab-card cohab-desktop:bg-cohab-card/90 cohab-desktop:backdrop-blur-md border-b border-cohab-border-soft")}>
         <ScrollProgress />
         <div className="max-w-[1440px] mx-auto px-4 cohab-desktop:px-6 h-14 cohab-desktop:h-[60px] flex items-center gap-1.5 sm:gap-3 cohab-desktop:gap-2 min-[1360px]:gap-4">
           <BackButton pathname={pathname} />

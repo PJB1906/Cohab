@@ -2,8 +2,7 @@
 
 `_notes` prefers cosine over the two candidates' cached `text_vector`s
 (populated at profile save) over re-transforming raw `lifestyle_notes`
-through the live `TextSimilarity` collaborator, per CLAUDE.md's "never encode
-inside the match request path."
+through `TextSimilarity` during the match request.
 """
 
 from cohab.services.matching.attributes import ATTRIBUTES

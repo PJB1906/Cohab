@@ -52,7 +52,7 @@ class WeightSet(Base, UUIDPKMixin, CreatedAtMixin):
     source: Mapped[str] = mapped_column(String, nullable=False, default="expert")
     # Full attribute -> weight dict, COHAB_MATCHING_SPEC.md §8.
     weights: Mapped[dict] = mapped_column(JSONB, nullable=False)
-    # Immutable once set — COHAB_MATCHING_SPEC.md §6.5 / CLAUDE.md.
+    # Immutable once set — COHAB_MATCHING_SPEC.md §6.5.
     published_at: Mapped[datetime | None] = mapped_column(nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 

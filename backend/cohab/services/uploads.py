@@ -74,7 +74,7 @@ def save_image(file: UploadFile, contents: bytes) -> str:
 
 def set_avatar(session: Session, user: User, url: str) -> None:
     """Applies an uploaded image's URL to a user's avatar. A standalone
-    service function per CLAUDE.md's thin-route rule — `api/uploads.py`'s
+    service function — `api/uploads.py`'s
     route used to mutate `user.avatar_url` and call `db.commit()` directly."""
     user.avatar_url = url
     session.commit()

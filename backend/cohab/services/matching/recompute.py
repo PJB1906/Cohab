@@ -5,7 +5,7 @@ rescore everything — expensive, run off-peak" as an event to handle. This
 script is that handler, run manually
 (`python -m cohab.services.matching.recompute`) rather than via a live
 scheduler — the same "run it yourself" precedent report.py and tuning.py
-already set, and consistent with CLAUDE.md's Redis/infra-deferral stance: no
+already set, and consistent with the pilot's infrastructure policy: no
 scheduler dependency is introduced for a pilot that doesn't need one. It
 doesn't move anything to Stage B — PRD §7.1's own migration trigger (p95
 latency or pool size) hasn't been reached, so `GET /matches` still computes

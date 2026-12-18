@@ -4,8 +4,7 @@ The live API's `_notes` fallback (`attributes.py`) uses a plain neutral
 comparator, never a live TF-IDF transform: with the profile-save path now
 always populating `text_vector` (D-4.x), a live-transform fallback here would
 be the one remaining place text ever gets encoded inside the match request
-path. Keeping it neutral makes CLAUDE.md's "never encode in the request
-path" rule absolute rather than "usually true".
+path.
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
 No new dependency: a JSON log formatter, a contextvar carrying the request ID
 into every log line emitted while that request is handled, and in-process
 counters rendered in the Prometheus text format. Counters are per-process,
-which is exact for the pilot's single uvicorn worker (CLAUDE.md) and would
+which is exact for the pilot's single uvicorn worker and would
 need a shared backend before running more workers.
 """
 

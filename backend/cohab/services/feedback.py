@@ -5,7 +5,7 @@ PRD §8.2 only ever annotates "outcome logged" on the Cohabiting and Rejected
 terminal transitions, so those are the only two states feedback can be
 submitted from. Screen 12's "triggered at 30 and 90 days after Cohabiting" is
 read as a *reminder cadence* for one eventual report, not two mandatory
-submissions — reconciled against CLAUDE.md's `UNIQUE (score_id,
+submissions — reconciled against the `UNIQUE (score_id,
 submitted_by)` invariant ("each participant reports once"), which the schema
 has enforced since Phase 1. `pending_for` implements that cadence (gating
 only *when the app prompts*); `submit` itself imposes no elapsed-time

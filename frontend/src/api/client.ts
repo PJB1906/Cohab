@@ -1,5 +1,5 @@
 /** Thin fetch wrapper shared by every api/*.ts module. Cookie session auth
- * only (CLAUDE.md: never localStorage) — every call sends credentials so the
+ * only. Every call sends credentials so the
  * httpOnly session cookie rides along. `/api` is proxied to the backend in
  * dev (vite.config.ts) and served same-origin in prod. */
 

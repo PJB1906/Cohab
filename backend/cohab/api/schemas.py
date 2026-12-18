@@ -277,10 +277,7 @@ class MatchExplanationResponse(BaseModel):
     candidate_avatar_url: str | None = None
     listing: MatchListingSummary | None = None
     # Mockup screen 9 prints "under weight set v2" beside the harmonic mean.
-    # CLAUDE.md makes the stored `weight_set_id` an invariant precisely so a
-    # historical explanation stays reproducible; showing the version is what
-    # makes that guarantee visible to the user rather than only true in the
-    # database. Sourced from the active `WeightSet.version`.
+    # Keep the original weight_set_id so historical explanations remain reproducible.
     weight_set_version: int | None = None
     would_message_probability: float | None = None
     confidence_tier: str | None = None

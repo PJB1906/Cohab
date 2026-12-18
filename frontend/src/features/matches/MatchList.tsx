@@ -181,10 +181,7 @@ export function MatchList() {
     return list
   }, [data, seekerFilter, cities, localities, room, moveWindow, rentMin, rentMax, sortBy, myMoveIn, invalidRent, search])
 
-  /** Identity of the current result set — re-runs the card stagger whenever
-   * filtering or sorting actually changed what is on screen, which is the
-   * feedback that a filter took effect. Includes the ids, not just the
-   * count, so swapping one city for another of the same size still replays. */
+  // Observe new cards after a filter or sort change, including same-size result sets.
   const runKey = useMemo(() => filtered.map((m) => m.match_id).join(','), [filtered])
 
   const current = filtered.find(m=>m.match_id===preview)
@@ -418,7 +415,7 @@ export function MatchList() {
                 toggle={()=>selection.includes(item.match_id)?remove(item.match_id):setSelection([...picked.map(m=>m.match_id),item.match_id])}
                 inspect={()=>inspect(item.match_id)}/>)}
             </RevealGroup>
-            {current && <aside className="hidden min-[1100px]:block sticky top-[132px] max-h-[calc(100dvh-150px)] overflow-auto surface rounded-[22px] p-5">
+            {current && <aside key={current.match_id} className="cohab-expand hidden min-[1100px]:block sticky top-[132px] max-h-[calc(100dvh-150px)] overflow-auto surface rounded-[22px] p-5">
               <div className="flex justify-between gap-4 items-center mb-3">
                 <Link to={'/matches/'+current.match_id} className="text-xl font-bold">{current.candidate_name} ↗</Link>
                 <button onClick={()=>inspect(undefined)} className="text-sm text-cohab-primary font-bold h-11">Close</button>

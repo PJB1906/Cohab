@@ -19,7 +19,7 @@ Model (per member, refit after every decision):
 Your learned weights are beta / sum(beta). They change only the order of
 your own list: the score each card shows is still the platform's stored,
 explainable score, the other person's side of the match is untouched, and no
-weight set is modified (weight sets stay immutable, CLAUDE.md). Every list
+weight set is modified (weight sets stay immutable). Every list
 served with learned weights is logged under its own policy name, so the
 effect can be measured later.
 

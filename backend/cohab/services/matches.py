@@ -10,7 +10,7 @@ also gets **persisted** to `match_score`: an upsert per eligible pair, so
   score/breakdown but never touches `state`/`interested_by_*`).
 
 `_upsert` only refreshes score/breakdown/weight_set_id while a row is still
-"suggested" — once viewed (or moved further), CLAUDE.md's weight_set
+"suggested" — once viewed (or moved further), the weight_set
 immutability guarantee requires it stay exactly what the user was shown, even
 after a later `weight_set` version is published (docs/DECISIONS.md D-4.6,
 resolved in Phase 8).

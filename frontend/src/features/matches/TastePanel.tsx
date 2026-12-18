@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { tasteApi, type Taste } from '@/api/v2'
 import { cn } from '@/lib/utils'
-import { motion } from 'motion/react'
 import { Illustration } from '@/components/Illustration'
 import { Roofline } from '@/components/Roofline'
 
@@ -88,7 +87,7 @@ function Progress({ taste }: { taste: Taste }) {
         least two of each.
       </p>
       <div className="mt-3 h-2 rounded-full bg-white/15 overflow-hidden">
-        <div className="h-full rounded-full bg-cohab-sun transition-[width] duration-700" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-cohab-sun origin-left motion-safe:transition-transform duration-300" style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
       <p className="label text-[9.5px] text-white/50 mt-2">
         {taste.decisions} of {target}
@@ -155,10 +154,8 @@ function Switch({
         checked ? 'bg-cohab-sun' : 'bg-white/25',
       )}
     >
-      <motion.span
-        layout
-        transition={{ type: 'spring', stiffness: 600, damping: 34 }}
-        className={cn('absolute top-1 w-5 h-5 rounded-full bg-cohab-dark-bg shadow-[0_1px_3px_rgb(0_0_0/0.4)]', checked ? 'right-1' : 'left-1')}
+      <span
+        className={cn('absolute left-1 top-1 w-5 h-5 rounded-full bg-cohab-dark-bg shadow-[0_1px_3px_rgb(0_0_0/0.4)] motion-safe:transition-transform duration-200', checked && 'translate-x-5')}
       />
     </button>
   )

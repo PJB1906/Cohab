@@ -1,152 +1,140 @@
 # Cohab
 
-Cohab is a roommate matching platform built on compatibility. Members verify who they are and fill in a short lifestyle questionnaire. Cohab then gives each member a **ranked, explainable** shortlist of possible roommates. Matched members can chat in a moderated in-app chat before either of them shares contact details. Outcome feedback is fed back into the scoring.
+Cohab helps students find roommates who fit their budget and daily routine. Students can offer a room, look for an available room or find someone to house-hunt with. The pilot serves students at Christ University in Bengaluru.
 
-This is an academic project for the MSc Data Science programme at Christ University, by Puranjyoti Bera and Alwin N Joseph, guided by Dr Sathya P. It is meant to carry on as a real product after submission. The v1 pilot covers a single campus: Christ University students in Bangalore.
+[Open Cohab](https://cohab-wbf5.onrender.com/) · [Run locally](#run-locally) · [Matching specification](docs/COHAB_MATCHING_SPEC.md) · [Evaluation](#research-and-evaluation)
+
+## From a shortlist to a shared home
+
+1. **Create a profile.** Verify an institutional email, set a rent range and move-in date, and answer questions about sleep, guests, chores and shared expenses. Students offering a room can add photos, rent and availability.
+2. **Compare up to three roommates.** Review compatibility in both directions, look through room photos and estimate monthly costs. Save promising profiles with private notes.
+3. **Talk before committing.** Mutual interest opens chat. Use the conversation checklist to discuss differences, suggest viewing times and agree on house rules. Both people must agree before Cohab reveals contact details.
+4. **Coordinate after moving in.** A shared household board helps roommates track chores and bills. Cohab never handles rent, deposits or payments.
 
 ## How matching works
 
-Matching runs in two stages. The stages are kept separate on purpose; they are never merged into one score.
+The [eligibility filter](backend/cohab/services/matching/eligibility.py) checks account status, blocks, city, overlapping budgets, move-in dates, mutual gender preferences and household deal-breakers. Only eligible pairs proceed to scoring.
 
-1. **Hard constraints (pass/fail).** These are: same city, budget bands that overlap, move-in dates within `MOVE_IN_TOLERANCE_DAYS` (30 days, a configurable value), gender preference satisfied on both sides, smoking/pet/allergy deal-breakers, and an account that is verified, active and unblocked. A good score elsewhere can never make up for a failure here. Each excluded candidate keeps the reason it was excluded.
-2. **Soft scoring (weighted, 0–1).** Each attribute has a type: similarity, tolerance, absolute or continuous. Scoring runs in both directions. `S(a→b)` uses A's importance weights and `S(b→a)` uses B's. The two are combined with the **harmonic mean**, so a match that suits only one person ends up low. Each stored score records the immutable `weight_set` version it was computed under, so old explanations can always be reproduced.
+The [scorer](backend/cohab/services/matching/scoring.py) evaluates each direction separately using each student's priorities. It combines the two scores with their harmonic mean. For example, directional scores of 90% and 60% give a combined score of 72%. A large difference between the two sides lowers the result.
 
-The full questionnaire, the matrices, the default weights and the explanation templates are in [docs/COHAB_MATCHING_SPEC.md](docs/COHAB_MATCHING_SPEC.md).
+Each stored match records the version of the weights used to score it. Personalization can reorder suggestions while preserving the original compatibility score. Optional language tools help with searches and explanations. The matcher runs without an external model.
 
-## v2: evidence, not more screens
+## Run locally
 
-v2 replaces the expert-assigned weights with weights learned from people, and
-says how sure it is. It adds an anonymous pairwise study (Cohab Lab), a
-roommate-pair validation study, a Bradley–Terry fit shrunk toward the expert
-prior with grouped cross-validation and bootstrap intervals, calibrated
-confidence tiers, a top-3 "effectively tied" hint, a "why am I seeing so few
-people?" panel, a policy simulation with Irving's stable roommates as a
-reference, a fairness audit, and a moderator evidence page and playground.
-Every result regenerates with `make reproduce` (Windows: `reproduce.cmd`) and is
-tagged with its data source.
+Use **Python 3.11**, **Node.js 20.19.x or 22.12+**, npm and **PostgreSQL 16**. The included Compose file starts PostgreSQL on port 5432. You can also use an existing PostgreSQL server with a separate development database.
 
-Start at [docs/COHAB_V2.md](docs/COHAB_V2.md); the study protocol is
-[docs/COHAB_HUMAN_STUDY.md](docs/COHAB_HUMAN_STUDY.md).
+### 1. Prepare the database and backend
 
-## Stack
+Start in the repository root. These commands use PowerShell on Windows.
 
-| Layer | Tech |
-|---|---|
-| Backend | Python 3.11, FastAPI, SQLAlchemy 2.x, Alembic, scikit-learn (TF-IDF text similarity) |
-| Database | PostgreSQL 16, with `JSONB` for the questionnaire |
-| Frontend | React 18, Vite, TypeScript, Tailwind CSS, shadcn/ui, React Router, TanStack Query, GSAP |
-| Auth | Session JWT in an `httpOnly`, `SameSite=Lax`, `Secure` cookie. Never stored in `localStorage` |
-| Chat | REST polling; message content is encrypted at rest and PII-scanned on send |
-
-Development uses one origin: Vite proxies `/api` to `localhost:8000`. In production, FastAPI serves the built frontend bundle itself, so the whole app is one process.
-
-## Repository layout
-
-```
-backend/
-  cohab/
-    api/                FastAPI routers (thin: validate → service → serialise)
-    services/           business logic, no FastAPI imports
-      matching/         eligibility, scoring, ranker, explanations, tuning, evaluation
-    models/             SQLAlchemy models
-    core/               config, security (JWT/bcrypt), message encryption
-    seed.py             deterministic synthetic profile generator
-    demo_seed.py        demo accounts that reach every screen
-    promote_moderator.py
-  migrations/           Alembic
-  tests/                pytest (matching/, api/, core/)
-frontend/
-  src/
-    api/                typed client, one module per resource
-    features/           auth, onboarding, matches, chat, profile, safety, moderation, analytics
-    components/         shared UI
-docs/                   PRD, matching spec, build plan, decisions log, evaluation
-SDD/                    System Design Document (LaTeX source + PDF)
-run.cmd                 one-step Windows dev launcher
-Dockerfile              single-image production build (frontend + backend)
-docker-compose.yml      local Postgres
+```powershell
+docker compose up -d db
+Set-Location backend
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Getting started
-
-**Prerequisites:** Python 3.11, Node 20, and Docker Desktop.
-
-### 1. Backend setup
-
-```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\activate          # Windows; use `source .venv/bin/activate` elsewhere
-pip install -r requirements.txt
-cp .env.example .env
-```
-
-Leave `COOKIE_SECURE=False` for local http. OTP codes are printed to the console unless you set Resend or SMTP credentials in `.env`.
-
-### 2. Frontend setup
-
-```bash
-cd frontend
-npm install
-```
-
-### 3. Run it
-
-On Windows, run `run.cmd` from the repo root, either by double-clicking it or with `.\run.cmd`. It starts the database (and Docker Desktop if it isn't running), applies the migrations, starts the backend and frontend in separate windows, and opens http://localhost:5173.
-
-To run each piece by hand:
+On macOS or Linux, use the following commands instead.
 
 ```bash
 docker compose up -d db
+cd backend
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-test.txt
+test -f .env || cp .env.example .env
 ```
+
+Check `DATABASE_URL` in `backend/.env` against your local database. The example matches the default Compose service. Keep `COOKIE_SECURE=False` for local HTTP. The example signing key is for development only.
+
+### 2. Migrate and start the API
+
+From `backend/`, with the virtual environment active, run the following against a **fresh local database**.
 
 ```bash
-cd backend && alembic upgrade head && uvicorn cohab.main:app --reload
+python -m alembic upgrade head
+python -m cohab.seed
+python -m cohab.demo_seed
+python -m uvicorn cohab.main:app --reload
 ```
+
+The first seed creates a test institution, synthetic profiles and matching weights. The demo seed prepares room seekers, hosts, chat threads and moderator access. It prints the local sign-in details. **Never run the seed commands against a live member database.**
+
+Check [API health](http://localhost:8000/health) or browse the [API reference](http://localhost:8000/api/docs). For new registrations, the development server logs verification codes when no email provider is configured.
+
+### 3. Start the web app
+
+In a second terminal, start from the repository root.
 
 ```bash
-cd frontend && npm run dev
+cd frontend
+npm ci
+npm run dev
 ```
 
-### First moderator
+Open [localhost:5173](http://localhost:5173/) and sign in with a demo account. Vite proxies API and media requests to FastAPI on port 8000.
 
-A new database has no moderators, and there is deliberately no API route for granting the role ([docs/DECISIONS.md](docs/DECISIONS.md) D-7.1). Register the account in the app first, then run this from `backend/`:
+For later Windows sessions, [run.cmd](run.cmd) starts the local services and opens the browser. It stops existing listeners on ports 8000 and 5173, so check those ports first.
+
+## Development and testing
+
+| Area | Implementation |
+| --- | --- |
+| [Web app](frontend/src) | React 18, TypeScript, Vite, Tailwind CSS, React Router and TanStack Query |
+| [API](backend/cohab/api) | FastAPI routes for accounts, listings, matching, messaging and moderation |
+| [Services](backend/cohab/services) | Matching, chat, storage, safety checks and member tools |
+| [Database](backend/migrations) | PostgreSQL, SQLAlchemy and Alembic migrations |
+| [Research](backend/cohab/analysis) | Study analysis, calibration and reproducible experiments |
+
+Run the backend suite from `backend/` with the virtual environment active. The API tests require a migrated, seeded test database and can modify its records.
 
 ```bash
-python -m cohab.promote_moderator someone@example.com
+python -m pytest -q
 ```
 
-## Tests
+Run frontend checks from `frontend/`.
 
 ```bash
-cd backend && pytest
+npm run lint
+npm run build
 ```
 
-The API tests need the Postgres database running. Everything under `services/matching/` has tests.
+The build type-checks the app, emits the production bundle in `frontend/dist/`, resizes bundled photographs and precompresses JavaScript and CSS. FastAPI can serve this build directly at [localhost:8000](http://localhost:8000/).
 
-## Production
+## Deployment
+
+Build the application image from the repository root.
 
 ```bash
 docker build -t cohab .
 ```
 
-The image builds the frontend, installs the backend, runs `alembic upgrade head` on boot, and serves everything from uvicorn on `$PORT`. For anything other than localhost, set a real `SECRET_KEY` and keep `COOKIE_SECURE=True` (see [docs/DECISIONS.md](docs/DECISIONS.md) D-13.19).
+The [Dockerfile](Dockerfile) builds the frontend, installs the Python runtime dependencies and applies database migrations before starting Uvicorn. The container serves both the API and web app on `PORT` (default 8000). It requires a separate PostgreSQL database.
 
-## Evaluation
+Configure runtime variables through the hosting environment. The [environment template](backend/.env.example) lists the available settings.
 
-`python -m cohab.services.matching.evaluation` needs `requirements-dev.txt`. It reports filter yield, the score distribution, ablations, a precision@k/NDCG@10 recovery experiment and Kaplan–Meier survival. The results are in [docs/COHAB_EVALUATION.md](docs/COHAB_EVALUATION.md). Every figure there comes from **synthetic** data. The figures show that the implementation works as built; they are not evidence that the matching improves real roommate outcomes.
+| Setting | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string using the `postgresql+psycopg://` driver |
+| `SECRET_KEY` | Stable server secret for sessions and encrypted data. Changing it without migrating existing ciphertext can make messages unreadable. |
+| `COOKIE_SECURE` | Set to `True` for HTTPS deployments. |
+| `SMTP_*` or `RESEND_API_KEY`, plus `OTP_SENDER_EMAIL` | Deliver verification and password-reset emails. Configure a working sender before accepting registrations. |
+| `UPLOAD_DIR` or `R2_*` | Store uploads on a persistent volume or configure Cloudflare R2 for hosts with ephemeral disks. |
+| `GROQ_API_KEY` and `GROQ_MODEL` | Optional server-side language features. Keep credentials out of browser builds. |
+| `STUDY_ENABLED` | Set to `false` to close the research study. |
 
-## Documentation
+To appoint the first moderator, register the account normally and run `python -m cohab.promote_moderator someone@example.com` from `backend/` against the intended database. Replace the example address with the registered address.
 
-- [docs/COHAB_PRD.md](docs/COHAB_PRD.md): product requirements (authoritative)
-- [docs/COHAB_MATCHING_SPEC.md](docs/COHAB_MATCHING_SPEC.md): questionnaire and scoring numbers (authoritative)
-- [docs/COHAB_BUILD_PLAN.md](docs/COHAB_BUILD_PLAN.md): build phases
-- [docs/DECISIONS.md](docs/DECISIONS.md): log of design decisions and deviations from the original design
-- [CLAUDE.md](CLAUDE.md): repo conventions and invariants
+## Research and evaluation
 
-### Deliberate deviations from the original SDD
+The [matching evaluation](docs/COHAB_EVALUATION.md) uses synthetic profiles to examine eligibility, score distributions and ranking behavior. Those results cannot establish how long real roommates will live together. The [human study protocol](docs/COHAB_HUMAN_STUDY.md) describes how preference and outcome evidence is collected separately.
 
-- MongoDB was replaced with Postgres `JSONB`.
-- Redis is deferred.
-- Text similarity uses TF-IDF. Embeddings are optional and used only for evaluation.
-- Not built: Irving's stable-roommates extension, a learned GBT ranker, ε-greedy exploration, WebSocket chat, and a consent/erasure workflow.
+For a small synthetic analysis, run `make reproduce-quick` from the repository root. It writes to `docs/results-quick/` without updating the database. See the [research guide](docs/COHAB_V2.md) for full experiments, optional dependencies and Windows commands.
+
+Additional documentation covers [member features](docs/MEMBER_FEATURES.md), [product requirements](docs/COHAB_PRD.md), [engineering decisions](docs/DECISIONS.md) and the [system design](SDD/Cohab_SDD_revised.pdf).
+
+## Project team
+
+Developed by **Puranjyoti Bera** and **Alwin N Joseph** for the MSc Data Science programme at Christ University, under the guidance of **Dr Sathya P**.

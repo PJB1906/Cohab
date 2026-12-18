@@ -1,8 +1,7 @@
 """`Candidate` — the typed, framework-free view of a user the matcher scores.
 
-The scoring code must be importable and testable without FastAPI *or* a database
-(CLAUDE.md architecture rules; Phase 2 is headless). So the matcher never touches
-ORM objects directly: `Candidate.from_orm(...)` adapts a (User, PreferenceProfile,
+The scoring code must be importable and testable without FastAPI *or* a database.
+The matcher never touches ORM objects directly. `Candidate.from_orm(...)` adapts a (User, PreferenceProfile,
 Listing) triple into this dataclass for the seed run, while hand-written test
 fixtures construct it directly.
 """

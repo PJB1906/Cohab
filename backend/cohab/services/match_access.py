@@ -3,8 +3,7 @@ primitive. `ChatService` and `ContactShareService` both needed this
 identical lookup+authorize step; each defined its own copy of it plus its
 own `MatchNotFound`/`NotAParty` exception pair, which meant `api/chat.py`
 had to alias-import both pairs to avoid a name collision and a fix made in
-one copy wouldn't apply to the other (found in code review). Framework-free
-per CLAUDE.md.
+one copy wouldn't apply to the other (found in code review). Framework-free.
 """
 
 from __future__ import annotations

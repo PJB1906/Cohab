@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { attributeLabel } from '@/data/attributes'
 import { scorePercent } from '@/lib/score'
+import { prefersReducedMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { money, rent, date, type Preview } from './previews'
 
@@ -17,6 +18,7 @@ export function Gallery({ photos, hero = false }: { photos: string[]; hero?: boo
   const [open, setOpen] = useState(false)
   const [broken, setBroken] = useState<string[]>([])
   const rail = useRef<HTMLDivElement>(null)
+  const activePhoto = useRef<HTMLButtonElement>(null)
   const available = photos.filter((url) => url && !broken.includes(url))
   const count = available.length
   const current = Math.min(index, count - 1)
@@ -29,7 +31,9 @@ export function Gallery({ photos, hero = false }: { photos: string[]; hero?: boo
   function move(by: number) {
     const next = (current + by + count) % count
     const node = rail.current
-    if (node) node.scrollTo({ left: next * node.clientWidth })
+    // Jump when wrapping so we never sweep across every photo in the rail.
+    const slide = !open && Math.abs(next - current) === 1 && !prefersReducedMotion()
+    node?.scrollTo({ left: next * node.clientWidth, behavior: slide ? 'smooth' : 'instant' })
     setIndex(next)
   }
   function controls() {
@@ -44,7 +48,7 @@ export function Gallery({ photos, hero = false }: { photos: string[]; hero?: boo
             aria-label={by === -1 ? 'Previous photo' : 'Next photo'}
             onClick={() => move(by)}
             className={cn(
-              'absolute top-1/2 -translate-y-1/2 grid place-items-center size-11 rounded-full bg-black/55 text-white hover:bg-black/80',
+              'gallery-action pointer-events-auto absolute top-1/2 -translate-y-1/2 grid place-items-center size-11 rounded-full bg-black/55 text-white hover:bg-black/80',
               by === -1 ? 'left-2' : 'right-2',
             )}
           >
@@ -68,7 +72,10 @@ export function Gallery({ photos, hero = false }: { photos: string[]; hero?: boo
         ref={rail}
         onScroll={(e) => {
           const node = e.currentTarget
-          if (node.clientWidth) setIndex(Math.round(node.scrollLeft / node.clientWidth))
+          if (!node.clientWidth) return
+          const position = node.scrollLeft / node.clientWidth
+          const settled = Math.round(position)
+          if (Math.abs(position - settled) < 0.01 && settled >= 0 && settled < count) setIndex(settled)
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -84,6 +91,7 @@ export function Gallery({ photos, hero = false }: { photos: string[]; hero?: boo
           <button
             type="button"
             key={photo + i}
+            ref={current === i ? activePhoto : undefined}
             tabIndex={current === i ? 0 : -1}
             className="w-full shrink-0 h-full snap-center snap-always cursor-zoom-in focus-visible:-outline-offset-4"
             onClick={() => {
@@ -95,6 +103,7 @@ export function Gallery({ photos, hero = false }: { photos: string[]; hero?: boo
             <img
               src={photo}
               alt=""
+              decoding="async"
               loading={hero && i === 0 ? 'eager' : 'lazy'}
               draggable={false}
               onError={() => setBroken((prev) => [...prev, photo])}
@@ -102,8 +111,14 @@ export function Gallery({ photos, hero = false }: { photos: string[]; hero?: boo
             />
           </button>
         ))}
+        {/* Keep arrows inside the native scroller so a swipe can start on either button.
+            Overlap the last slide without adding scroll width or blocking photo taps. */}
+        {count > 1 && (
+          <div className="pointer-events-none sticky right-0 -ml-[100%] w-full shrink-0">
+            {controls()}
+          </div>
+        )}
       </div>
-      {controls()}
       <span
         aria-live="polite"
         className="pointer-events-none absolute bottom-3 right-3 flex gap-2 items-center px-3 py-1.5 bg-black/70 text-white rounded-full text-xs font-semibold tabular-nums"
@@ -114,14 +129,16 @@ export function Gallery({ photos, hero = false }: { photos: string[]; hero?: boo
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
+        returnFocusRef={activePhoto}
         title={'Room photo ' + (current + 1) + ' of ' + count}
         className="cohab-desktop:max-w-4xl"
       >
         <div className="relative">
           <img
+            key={available[current]}
             src={available[current]}
             alt={'Room photo ' + (current + 1)}
-            className="w-full max-h-[70dvh] object-contain rounded-xl"
+            className="room-photo-preview w-full max-h-[70dvh] object-contain rounded-xl"
           />
           {controls()}
         </div>

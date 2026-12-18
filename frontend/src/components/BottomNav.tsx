@@ -13,7 +13,7 @@ const tabs = [
 export function MemberNav({ active, unread, mobile = false }: { active: string; unread: number; mobile?: boolean }) {
   return (
     <nav aria-label="Main" className={mobile
-      ? 'cohab-desktop:hidden fixed inset-x-0 bottom-0 z-40 border-t border-cohab-border bg-cohab-card/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]'
+      ? 'cohab-desktop:hidden fixed inset-x-0 bottom-0 z-40 border-t border-cohab-border bg-cohab-card pb-[env(safe-area-inset-bottom)]'
       : 'hidden cohab-desktop:block ml-4'}>
       <div className={mobile ? 'grid grid-cols-5 max-w-lg mx-auto px-1 py-1.5' : 'flex gap-1'}>
         {tabs.map(({ to, label, Icon }) => {

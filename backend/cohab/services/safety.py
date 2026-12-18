@@ -1,6 +1,6 @@
 """Reporting and blocking — build plan §4 Phase 7, PRD §8.3 / §10.
 
-Framework-free per CLAUDE.md: raises plain exceptions, the API layer maps
+The service raises plain exceptions. The API layer maps
 them to HTTP status codes.
 """
 

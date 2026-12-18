@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, type RefObject } from 'react'
 import { cn } from '@/lib/utils'
 
 /** Modal sheet (mobile) / centred dialog (desktop).
@@ -17,6 +17,7 @@ export function Dialog({
   children,
   className,
   scrollClassName,
+  returnFocusRef,
 }: {
   open: boolean
   onClose: () => void
@@ -24,6 +25,8 @@ export function Dialog({
   children: React.ReactNode
   className?: string
   scrollClassName?: string
+  /** A gallery can change its active trigger while the dialog is open. */
+  returnFocusRef?: RefObject<HTMLElement | null>
 }) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -35,6 +38,11 @@ export function Dialog({
   useEffect(() => {
     if (!open) return
     const opener = document.activeElement as HTMLElement | null
+    function restoreFocus() {
+      // Read at close time because the selected photo may have changed.
+      const target = returnFocusRef?.current ?? opener
+      target?.focus({ preventScroll: true })
+    }
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     panelRef.current?.focus()
@@ -61,9 +69,9 @@ export function Dialog({
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = overflow
-      opener?.focus?.()
+      restoreFocus()
     }
-  }, [open])
+  }, [open, returnFocusRef])
 
   if (!open) return null
 

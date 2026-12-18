@@ -1,7 +1,7 @@
 """POST /reports, POST/DELETE/GET /blocks — build plan §4 Phase 7, PRD
 §8.3 / §9 screen 11 / §10.
 
-Thin per CLAUDE.md: validate, call `ReportService`/`BlockService`, serialise.
+Validate, call `ReportService`/`BlockService`, serialise.
 """
 
 from __future__ import annotations

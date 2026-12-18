@@ -1,3 +1,4 @@
+import { SitePhoto } from '@/components/SitePhoto'
 import { Link } from 'react-router-dom'
 import { ArrowDown, MessageCircle, ShieldCheck } from 'lucide-react'
 import { ButtonArrow } from '@/components/ui/button'
@@ -42,17 +43,18 @@ const STEPS = [
 function HeroStack() {
   return (
     <div aria-hidden className="home-photos relative w-full mx-auto max-w-[600px] aspect-[1.12]">
-      <img
+      <SitePhoto sizes="(min-width: 1024px) 42vw, min(82vw, 510px)"
+        fetchPriority="high"
         src="/photos/friends-couch.webp"
         alt=""
         className="absolute right-0 top-0 w-[85%] h-[68%] object-cover rounded-[24px] border-4 border-white shadow-[var(--shadow-lift)]"
       />
-      <img
+      <SitePhoto sizes="(min-width: 1024px) 32vw, min(60vw, 390px)"
         src="/photos/cooking-together.webp"
         alt=""
         className="absolute left-0 bottom-0 w-[65%] h-[48%] object-cover rounded-[22px] border-4 border-white shadow-[var(--shadow-lift)] -rotate-2"
       />
-      <img
+      <SitePhoto sizes="(min-width: 1024px) 14vw, min(28vw, 174px)"
         src="/photos/room-plants.webp"
         alt=""
         className="absolute right-[2%] bottom-0 w-[29%] h-[30%] object-cover rounded-[18px] border-4 border-white shadow-[var(--shadow-lift)] rotate-3"
@@ -69,7 +71,8 @@ function HeroStack() {
   )
 }
 
-export function Landing({ signedIn }: { signedIn: boolean }) {
+export function Landing({ signedIn }: { signedIn: boolean | undefined }) {
+  const pending = signedIn === undefined ? { visibility: 'hidden' as const } : undefined
   const destination = signedIn ? '/matches' : '/login?mode=signup'
   const action = signedIn ? 'Browse matches' : 'Find my roommate'
   return (
@@ -83,11 +86,11 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         </nav>
         <div className="flex-1" />
         {!signedIn && (
-          <Link to="/login" className="inline-flex items-center h-11 text-sm font-bold underline-offset-4 hover:underline whitespace-nowrap">
+          <Link style={pending} to="/login" className="inline-flex items-center h-11 text-sm font-bold underline-offset-4 hover:underline whitespace-nowrap">
             Log in
           </Link>
         )}
-        <Link to={destination} className="cohab-press h-11 px-4 sm:px-6 rounded-full btn-ink text-sm font-bold inline-flex items-center whitespace-nowrap">
+        <Link style={pending} to={destination} className="cohab-press h-11 px-4 sm:px-6 rounded-full btn-ink text-sm font-bold inline-flex items-center whitespace-nowrap">
           {signedIn ? 'My matches' : 'Join free'}
         </Link>
       </header>
@@ -104,7 +107,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
             Find roommates who fit your budget and daily routine. Compare sleep schedules, chores and guest habits before you sign a lease.
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-6">
-            <Link to={destination} className="cohab-press h-14 pl-6 pr-5 rounded-full btn-ink text-base font-bold inline-flex items-center gap-4">
+            <Link style={pending} to={destination} className="cohab-press h-14 pl-6 pr-5 rounded-full btn-ink text-base font-bold inline-flex items-center gap-4">
               {action} <ButtonArrow />
             </Link>
             <a href="#how" className="inline-flex items-center gap-2 font-semibold text-sm h-11 hover:text-cohab-primary">
@@ -128,7 +131,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
             {STEPS.map(s => (
               <li key={s.n}>
                 <div className="relative">
-                  <img src={s.img} alt={s.alt} className="w-full aspect-[1.85] object-cover rounded-[20px]" loading="lazy" />
+                  <SitePhoto sizes="(min-width: 640px) 30vw, 90vw" src={s.img} alt={s.alt} className="w-full aspect-[1.85] object-cover rounded-[20px]" loading="lazy" />
                   <span className="absolute top-3 left-3 bg-cohab-sun text-cohab-on-sun rounded-full size-10 grid place-items-center font-extrabold">{s.n}</span>
                 </div>
                 <h3 className="text-xl font-bold mt-4">{s.title}</h3>
@@ -171,7 +174,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       {/* ML: learns your taste */}
       <section className="max-w-[1400px] mx-auto px-5 cohab-desktop:px-10 py-16 cohab-desktop:py-24 grid cohab-desktop:grid-cols-[1fr_1fr] gap-12 items-center">
         <div className="order-2 cohab-desktop:order-1 relative">
-          <img
+          <SitePhoto sizes="(min-width: 1024px) 45vw, 90vw"
             src="/photos/students-table.webp"
             alt="A group of students working together around a laptop"
             className="w-full h-[420px] object-cover rounded-[22px] border-[5px] border-white shadow-[var(--shadow-lift)]"
@@ -231,7 +234,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       <section className="py-16 cohab-desktop:py-24 overflow-hidden">
         <div className="flex gap-4 px-5 cohab-desktop:px-10 pb-8 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {['living-bright', 'bedroom-lights', 'balcony-plants', 'living-balcony', 'bedroom-warm', 'room-sunlight'].map((n, i) => (
-            <img
+            <SitePhoto sizes="(min-width: 1220px) 300px, 240px"
               key={n}
               src={`/photos/${n}.webp`}
               alt=""
@@ -248,7 +251,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
             Ready to find a roommate?
           </h2>
           <Link
-            to={destination}
+            style={pending} to={destination}
             className="cohab-press mt-10 h-16 pl-6 pr-4 rounded-full btn-ink text-[18px] font-bold inline-flex items-center gap-5"
           >
             {action} <ButtonArrow />

@@ -33,3 +33,42 @@ docker-compose.override.yml
 # v2: public datasets are not ours to redistribute (D-14.20); quick-run scratch output
 data/public/
 docs/results-quick/
+
+# Local coding tools and instructions
+.claude/
+.codex/
+.agents/
+.cursor/
+.qodo/
+.gemini/
+.windsurf/
+.github/copilot-instructions.md
+.github/agents/
+.cursorrules
+.windsurfrules
+.mcp.json
+.aider*
+CLAUDE.md
+claude.md
+.claude.md
+.CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+agents.md
+.agents.md
+.AGENTS.md
+AGENTS.override.md
+GEMINI.md
+CODEX.md
+
+# Local handoffs, design exports and browser captures
+/handoff.md
+/Cohab Desktop.html
+/Cohab Prototype.html
+.playwright-mcp/
+.playwright-cli/
+/output/
+/backend/_to_delete/
+/SDD/source_extracted/
+/report_assets/
+/folder_structure.txt

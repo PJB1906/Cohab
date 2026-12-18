@@ -1,6 +1,5 @@
-"""`weight_set` publish mechanism — build plan §4 Phase 8; CLAUDE.md's
-invariant that weight sets are "immutable once published... refinement
-creates a new version."
+"""`weight_set` publish mechanism — build plan §4 Phase 8.
+Each refinement publishes a new, immutable version.
 
 `publish()` is the *only* function anywhere in the codebase that sets a
 `WeightSet.weights` column — nothing ever updates it on an existing row, so

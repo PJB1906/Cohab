@@ -184,7 +184,7 @@ def budget_similarity(mid_a: float, mid_b: float) -> float:
 def vector_cosine_similarity(a: list[float], b: list[float]) -> float:
     """Plain cosine over two already-computed vectors (spec §7 text
     similarity) — no transform, for comparing two cached `text_vector`s
-    without re-encoding either side in the match request path (CLAUDE.md).
+    without re-encoding either side in the match request path.
 
     A length mismatch (e.g. two `tfidf` vectors cached under vectorizers from
     different process-lifetimes, with different fitted vocabularies — the

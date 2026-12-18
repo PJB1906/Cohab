@@ -1,6 +1,6 @@
 """POST /matches/{id}/feedback, GET /feedback/pending — build plan §4 Phase 8.
 
-Thin per CLAUDE.md: validate, call `FeedbackService`, serialise.
+Validate, call `FeedbackService`, serialise.
 """
 
 from __future__ import annotations

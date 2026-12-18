@@ -2,8 +2,7 @@
 
 New scope, ported from the mobile mockup's "Saved" tab (not in
 `docs/COHAB_PRD.md`/`docs/COHAB_MATCHING_SPEC.md` — see services/saved.py).
-Thin per CLAUDE.md, same structure as `api/chat.py`: validate, call
-`SavedService`, serialise.
+Validate, call `SavedService`, serialise.
 """
 
 from __future__ import annotations

@@ -1,11 +1,10 @@
 """Chat — REST polling, build plan §4 Phase 6 / PRD §9.1.
 
-Transport-agnostic per CLAUDE.md: PII detection, moderation flagging and
-persistence all live here, not in a transport handler. There is no
+PII detection, moderation flagging and persistence all live here, not in a transport handler. There is no
 WebSocket handler in this codebase yet — REST polling is this phase's only
 transport (PRD §9.1: "Transport: REST polling, not WebSockets"), with
 WebSocket a documented later upgrade "once polling latency measurably
-degrades the experience" (CLAUDE.md), not something this design forecloses.
+degrades the experience", not something this design forecloses.
 
 A "thread" is not a separate entity: `message.match_score_id` already ties
 every message to an unordered pair (Phase 1 schema), so PRD §8.2's "thread

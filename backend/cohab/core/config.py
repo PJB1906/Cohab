@@ -19,9 +19,9 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 SESSION_COOKIE_NAME = "cohab_session"
 SESSION_TTL_DAYS = 14  # proposed — not specified in any document
 
-# CLAUDE.md: httpOnly, SameSite=Lax, Secure session cookie. `Secure` cookies
+# httpOnly, SameSite=Lax, Secure session cookie. `Secure` cookies
 # are dropped by the browser over plain http, so local dev needs this False;
-# any real deployment is same-origin https (CLAUDE.md) and must set it True.
+# any real deployment is same-origin https and must set it True.
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "True").strip().lower() == "true"
 
 OTP_LENGTH = 6  # proposed — not specified in any document
@@ -64,7 +64,7 @@ R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID")
 R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY")
 R2_BUCKET_NAME = os.environ.get("R2_BUCKET_NAME")
 
-# CLAUDE.md: "vite build, and FastAPI serves the static bundle" in prod.
+# FastAPI serves the Vite build in production.
 # Relative to the backend process's cwd, same convention as UPLOAD_DIR —
 # run.cmd (and any deploy script) starts uvicorn from backend/, so the
 # default resolves to the frontend's build output one level up. Override if

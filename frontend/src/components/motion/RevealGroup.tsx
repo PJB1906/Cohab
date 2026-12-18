@@ -1,28 +1,12 @@
-import { useLayoutEffect, useRef } from 'react'
-import {
-  boundedStagger,
-  gsap,
-  MOTION,
-  prefersReducedMotion,
-  ScrollTrigger,
-  settle,
-} from '@/lib/motion'
+import { useEffect, useRef } from 'react'
+import { enter, prefersReducedMotion } from '@/lib/motion'
 
-/** Staggered entrance for a list, batched by what is actually on screen.
- *
- * `ScrollTrigger.batch` — rather than one trigger per card — is what keeps a
- * long ranked list honest: cards that share a screenful arrive together as
- * one stagger, and cards further down wait until they are scrolled to
- * instead of having silently played their entrance offscreen.
- *
- * Children opt in with `data-reveal-item`; anything else inside (an empty
- * state, a loading line, the pending-feedback banner) is left alone.
- */
+/** Observe a list as a group. Retained cards stay visible when filters change.
+ * Only a newly visible card gets an entrance, and a fast scroll never has
+ * to wait for JS to unhide a row. */
 export function RevealGroup({
   children,
   className,
-  /** Change this whenever the list's contents change — a new filter or sort
-   * re-runs the stagger, which is the feedback that the results updated. */
   runKey,
 }: {
   children: React.ReactNode
@@ -30,41 +14,28 @@ export function RevealGroup({
   runKey?: string | number
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const seen = useRef(new WeakSet<Element>())
 
-  useLayoutEffect(() => {
-    const root = ref.current
-    if (!root) return
-    const items = gsap.utils.toArray<HTMLElement>('[data-reveal-item]', root)
-    if (items.length === 0) return
-
-    if (prefersReducedMotion()) {
-      settle(items)
-      return
+  useEffect(() => {
+    if (!ref.current || prefersReducedMotion() || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver((entries) => {
+      let index = 0
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const card = entry.target as HTMLElement
+        observer.unobserve(card)
+        seen.current.add(card)
+        enter(card, 7, Math.min(index++, 3) * 30)
+      }
+    })
+    for (const card of ref.current.querySelectorAll('[data-reveal-item]')) {
+      if (!seen.current.has(card)) observer.observe(card)
     }
-
-    const stagger = boundedStagger(items.length)
-    const ctx = gsap.context(() => {
-      gsap.set(items, { opacity: 0, y: MOTION.rise })
-      ScrollTrigger.batch(items, {
-        start: 'top 92%',
-        once: true,
-        onEnter: (batch) =>
-          gsap.to(batch, {
-            opacity: 1,
-            y: 0,
-            duration: MOTION.base,
-            ease: MOTION.easeOut,
-            stagger,
-            overwrite: true,
-          }),
-      })
-    }, root)
-
-    return () => ctx.revert()
+    return () => observer.disconnect()
   }, [runKey])
 
   return (
-    <div ref={ref} className={className} data-reveal-root="">
+    <div ref={ref} className={className}>
       {children}
     </div>
   )

@@ -1,3 +1,4 @@
+import { SitePhoto } from '@/components/SitePhoto'
 import { useState } from 'react'
 import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/client'
@@ -150,7 +151,7 @@ export function SignUpWizard({
                   onClick={() => setSeekerType(choice.type)}
                   className="relative p-3 sm:p-4 cohab-desktop:p-4 hover:border-cohab-primary [&>span:first-child]:absolute [&>span:first-child]:top-5 [&>span:first-child]:right-5 [&>span:first-child]:size-5">
                   <span className="flex gap-3 items-center sm:block">
-                    <img className="w-[28%] h-24 sm:w-full sm:h-48 rounded-xl object-cover" alt="" src={'/photos/' + choice.image + '.webp'} />
+                    <SitePhoto sizes="(min-width: 640px) 400px, 26vw" className="w-[28%] h-24 sm:w-full sm:h-48 rounded-xl object-cover" alt="" src={'/photos/' + choice.image + '.webp'} />
                     <span className="block pr-6 sm:pr-0 sm:pt-4 sm:pb-1">
                       <strong className="block text-base sm:text-xl">{choice.title}</strong>
                       <span className="block text-sm leading-snug mt-1 text-cohab-muted">{choice.description}</span>

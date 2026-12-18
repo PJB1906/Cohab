@@ -19,7 +19,7 @@ Design constraints this script holds to:
   transition on a pair the matcher already scored — this script promotes real
   rows rather than writing fake `combined_score` values, so every number on
   screen stays one the matcher actually produced.
-- **Canonical pair order is respected** (`user_id_a < user_id_b`, CLAUDE.md) by
+- **Canonical pair order is respected** (`user_id_a < user_id_b`) by
   reading existing rows rather than inserting new pairs.
 """
 
@@ -272,7 +272,7 @@ def _seed_role_login_chat(session: Session) -> None:
     )
     if row is None:
         # Real Stage 1 + Stage 2 scoring, same path `GET /matches` uses
-        # (CLAUDE.md: no invented `combined_score` values) — not a full
+        # (no invented `combined_score` values) — not a full
         # `recompute`, just this one subject against the existing pool.
         weight_set = session.scalar(select(WeightSet).where(WeightSet.is_active.is_(True)))
         if weight_set is None:

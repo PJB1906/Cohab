@@ -1,7 +1,7 @@
 """GET/POST /chat/{match_id}/messages, /contact-status, /contact-share —
 build plan §4 Phase 6.
 
-Thin per CLAUDE.md: validate, call `ChatService`/`ContactShareService`,
+Validate, call `ChatService`/`ContactShareService`,
 serialise. The PII interrupt is the one response shape worth spelling out —
 it's a 422 with a stable `detail` code so the frontend can render a specific
 dialog rather than a generic error toast.

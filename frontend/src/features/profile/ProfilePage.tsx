@@ -18,18 +18,7 @@ import {
   profilePriorities,
 } from '@/data/questionnaire'
 
-/** Mobile mockup Cohab Prototype.html #sProfile (fourth bottom-nav tab) and
- * the desktop mockup's header "Profile" link, which points nowhere in either
- * mockup's own screen set — Cohab Desktop.html has no dedicated Profile
- * screen among its 13. The desktop layout below is therefore this
- * component's own judgment call: same card/Eyebrow language as the rest of
- * that mockup (white cards, 1px #485346 border, 16-18px radius), centered in
- * a max-width column matching the desktop mockup's other single-column
- * screens — Contact Share (`max-width:760px`, page.html line 737) and
- * Report (`max-width:680px`, line 777) — rather than literal extraction,
- * since no such screen exists to extract from.
- *
- * Renders at /profile (route added centrally elsewhere); takes no params. */
+/** Member profile and account settings at /profile. */
 
 const OPTIONAL_KEYS = OPTIONAL_TIER2_QUESTIONS.flatMap((q) => q.parts.map((p) => p.key))
 const OPTIONAL_TOTAL = OPTIONAL_KEYS.length + 2 // + interests + lifestyle_notes, per ImportanceWeights.tsx's save payload

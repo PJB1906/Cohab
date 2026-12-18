@@ -1,6 +1,6 @@
 # Cohab — Build Plan
 
-**Context:** greenfield, building the full product, working in Claude Code.
+**Scope** — Original implementation plan for the campus pilot. See the [engineering decisions](DECISIONS.md) for subsequent changes.
 **Principle:** everything in the SDD gets built. The order is chosen so the parts
 most likely to be *wrong* get built while there's still time to react.
 
@@ -88,7 +88,7 @@ the pilot. A crude seeder in Phase 1 gives you an early smell of it.
 
 ### Phase 0 — Foundation (½ day)
 Repo, venv, `requirements.txt`, Postgres via Docker Compose, FastAPI skeleton
-with `/health`, Alembic initialised, **`CLAUDE.md` committed first**.
+with `/health` and Alembic migrations.
 
 ### Phase 1 — Schema + crude seed (1 day)
 SQLAlchemy models and migrations for the full ERD. Include the tables you won't
@@ -121,7 +121,7 @@ the text vector on save**), `GET /matches`, `GET /matches/{id}/explanation`.
 
 ### Phase 5 — Core UI (2 days)
 Signup, questionnaire, ranked match list, match detail with the attribute
-breakdown. Built in React + Vite + TypeScript (Tailwind, shadcn/ui), mobile-first, and served same-origin behind the `/api` proxy. This is the decided product stack (project instructions and the Claude Design mockups), replacing the earlier Jinja + HTMX suggestion — the framework is not graded, but the mockups are drawn in React and the product is meant to be real. Follow the §13 wireframes and the desktop/mobile mockups.
+breakdown. Use React, Vite, TypeScript and Tailwind CSS for the mobile and desktop layouts. Route API requests through the same-origin `/api` proxy.
 
 ### Phase 6 — Chat and contact sharing (2–3 days)
 Start with REST polling; it is a genuinely working chat and takes hours.
@@ -147,34 +147,3 @@ on evaluation and examiners ask.
 Irving's stable-roommates algorithm, the GBT learned ranker, ε-greedy
 exploration, IPS correction, Redis, the DPDP consent/erasure workflow. All are
 documented in the SDD as extensions — that's the point of having written them up.
-
----
-
-## 5. Working effectively in Claude Code
-
-- **Commit `CLAUDE.md` first**, or you re-explain the project every session and
-  get inconsistent naming across modules.
-- **Put the SDD in `docs/`** as markdown so decisions are grounded in your design
-  rather than invented.
-- **One phase per session.** "Build Phase 2" works. "Build the app" produces a
-  plausible skeleton with subtle inconsistencies that cost more to unpick than to
-  have written.
-- **Failing tests first for the matcher.** It's the one place where correctness
-  is subtle enough that the tests should lead.
-- **Read the matching code properly.** Skim the CRUD if you like, but you have to
-  defend the scoring logic. Accepting code you can't explain is the main risk of
-  building this way.
-- **Commit at every green test run.**
-
----
-
-## 6. Realistic effort
-
-Phases 0–9 are roughly 18–22 focused working days for one developer, less if
-Alwin works in parallel on a separate phase — Phases 6 and 7 split cleanly from
-the matcher work.
-
-If the trimester deadline arrives mid-sequence, submit at whatever phase boundary
-you've reached and report the remainder as in-progress. Phase boundaries are
-chosen so that each one is a coherent, demonstrable state rather than a
-half-finished layer — that's what makes stopping at one of them defensible.

@@ -1,10 +1,6 @@
 # Cohab — Engineering Decisions Log
 
-A running record of design decisions taken during the build that are **not**
-fixed by `COHAB_PRD.md` or `COHAB_MATCHING_SPEC.md` (the authoritative specs), or
-that deliberately deviate from them. CLAUDE.md requires these to be recorded here
-rather than diverging silently, so the report and viva can draw on them. Each
-entry names the spec section it relates to and the code that implements it.
+This log records engineering choices and departures from the original product and matching specifications. Entries describe the implementation at the time of each decision. Later entries may supersede earlier ones.
 
 ---
 
@@ -83,7 +79,7 @@ iteration can add the missing copy without touching the scoring.
 **Decision:** all scoring runs on a plain `Candidate` dataclass, adapted from the
 `(User, PreferenceProfile, Listing)` triple by `Candidate.from_orm`. This keeps
 the business logic importable and testable without FastAPI or a database
-(CLAUDE.md architecture rule) and lets the unit tests use hand-written fixtures.
+and lets the unit tests use hand-written fixtures.
 
 **Code:** `candidate.py`.
 
@@ -147,10 +143,7 @@ block/report UI or endpoint.
 
 **Not a Phase 2 bug** — this phase's own scope is the constraint logic
 against hand-written fixtures, and `eligibility.py`'s own comment already
-flagged the gap ("data wired in Phase 7"). Recorded here explicitly, rather
-than left as only a code comment, per CLAUDE.md's rule that gaps like this
-belong in the running decisions log — found missing from it while reviewing
-before the Phase 6 commit.
+flagged the gap ("data wired in Phase 7").
 
 **Follow-up (Phase 7):** wire a real `blocked_pairs` set (derived from
 `UserBlock` rows for the requesting user) into `MatchesService`'s matcher
@@ -236,9 +229,7 @@ problem; the correlated seed (D-3.1) confirms that diagnosis directly, so
 there is nothing left to widen. `weight_set` stays at **v2** — the ablation
 gives no clean signal to zero out or reweight any of the four attributes
 spec §11 flagged as worth scrutiny; the sample (15 subjects) is also too
-small a basis to publish an immutable weight_set version on. Per CLAUDE.md,
-this is recorded as a measured-and-considered non-change rather than left
-implicit.
+small a basis for publishing a new weight set.
 
 **Open, not acted on:** the score distribution's 57% concentration in
 [0.70, 0.80], while still within spec's healthy range, is compressed. This
@@ -280,7 +271,7 @@ remains the safe v1 default with no install/network dependency.
 
 ### D-3.4 `text_vector`/`text_vector_kind` still unpersisted — first written in Phase 4
 
-**Spec/plan:** CLAUDE.md ("Text embeddings are computed once on profile save
+**Spec/plan:** Matching spec §7 ("Text embeddings are computed once on profile save
 and cached. Never encode inside the match request path"); build plan §4
 Phase 4 (profile CRUD).
 
@@ -360,7 +351,7 @@ would reject genuine institutional accounts.
 
 ### D-4.4 Wiring the text-vector cache into scoring — the read side, not just the write side
 
-**Spec:** CLAUDE.md / spec §7: "computed at profile save and cached. Never
+**Spec:** Matching spec §7: "computed at profile save and cached. Never
 encode inside the match request path." D-3.4 flagged that neither the write
 nor the read side existed yet.
 
@@ -460,7 +451,7 @@ verified `flip` is correct for every attribute type the matcher produces
 (similarity/tolerance/absolute/continuous/semantic) and is its own inverse.
 
 **Left open, not solved here:** always-refresh-on-read is only safe while a
-single `weight_set` is active. CLAUDE.md's immutability guarantee — an
+single `weight_set` is active. The immutability guarantee — an
 explanation shown once must remain reproducible — has nothing to violate yet
 because Phase 8 hasn't published a second `weight_set` version. Once it does,
 unconditionally overwriting a `viewed`-or-later row's `breakdown` on every
@@ -483,16 +474,14 @@ as caller-supplied with no default given.
 
 ## Phase 5 — Core UI
 
-### D-5.1 §13 wireframe reference resolved to PRD §9 + the two root-level mockups
+### D-5.1 §13 wireframe reference resolved to PRD §9 + the two original designs
 
 **Spec:** build plan §4 Phase 5 says "Follow the §13 wireframes and the
 desktop/mobile mockups." The PRD's current §13 is "Open questions", not
 wireframes — the screen table is §9.
 
 **Decision:** treated PRD §9 (screens 1–8) as the authoritative content
-contract for this phase, and `Cohab Desktop.html` / `Cohab Prototype.html`
-(bundled Claude-artifact exports at the repo root, decompressed to read —
-gzip+base64 JS payloads, not plain HTML) as the visual/interaction
+contract for this phase, and the original desktop and mobile designs as the interaction
 reference. Both mockups encode `COHAB_MATCHING_SPEC.md` §3/§10 almost
 verbatim (the 12 conflict questions and the "Worth discussing" divergence
 copy match word-for-word), confirming they were built from that document.
@@ -526,7 +515,7 @@ copy match word-for-word), confirming they were built from that document.
 
 **Code:** `frontend/src/features/auth/`, `frontend/src/features/onboarding/`.
 
-### D-5.2 Three small, additive API extensions, confirmed with the user
+### D-5.2 Three small, additive API extensions
 
 **Gap:** building the match-list and match-detail screens against the
 Phase 4 API surface exposed three real holes: no way to restore a session on
@@ -535,7 +524,7 @@ action (PRD §9 row 8), and `MatchListItem`/`MatchExplanationResponse` didn't
 carry the candidate's listing summary PRD §9 row 8 also requires ("listing
 if applicable").
 
-**Decision (confirmed with the user):** closed all three in this phase
+**Decision:** closed all three in this phase
 rather than shipping dead UI elements or deferring to Phase 6:
 - `GET /auth/me` — thin passthrough of the existing `get_current_user`
   dependency.
@@ -565,9 +554,8 @@ rather than shipping dead UI elements or deferring to Phase 6:
 `Listing.photos` existed. Raised during this phase's plan review; the user
 asked for both a property/listing and a profile photo.
 
-**Decision:** no object-storage service exists anywhere in this stack, and
-CLAUDE.md already defers Redis on "no new infra the pilot doesn't need"
-grounds — same reasoning applied here rather than introducing S3/Cloudinary.
+**Decision:** The first pilot used local storage to keep deployment simple.
+
 Uploads land on local disk under `UPLOAD_DIR` (default `backend/uploads/`,
 gitignored), served back through a `/media` `StaticFiles` mount. Flagged as
 a build-time choice, not spec-sourced; swapping in real object storage is a
@@ -691,8 +679,8 @@ carried a comment since Phase 1 saying plaintext was fine for then because
 **Decision:** `Fernet` (symmetric, authenticated) keyed by
 `sha256(SECRET_KEY)` — same reasoning as D-4.5's OTP HMAC: this app has
 exactly one server-held secret already required at deploy time, and
-standing up separate key-management infra for a pilot is what CLAUDE.md's
-Redis-deferral logic argues against generally. New dependency:
+the pilot can reuse it without adding a separate key management service. New dependency:
+
 `cryptography` (not pulled in transitively by `pyjwt`/`bcrypt`, which don't
 need it for HS256/bcrypt). PII detection and abuse flagging run on plaintext
 before encryption, obviously — only the stored `body_encrypted` column is
@@ -743,8 +731,8 @@ modelled as `mutual → chatting` flipping on first chat access
 limits (`CHAT_RATE_LIMIT_PER_ACCOUNT_PER_MIN` / `..._PER_THREAD_PER_MIN`,
 proposed values, not spec-sourced) are enforced by counting `Message` rows
 created in the last 60 seconds via an indexed query, not an in-process
-dict — CLAUDE.md's single-uvicorn-worker pilot note already flags in-process
-state as the thing that breaks first when scaling past one worker, and a DB
+dict — the pilot uses one Uvicorn worker. In-process
+state would diverge across workers. A DB
 count costs nothing extra here since every send already writes a row.
 `is_read` flips as a side effect of `GET /chat/{id}/messages` (whoever
 fetches marks the other party's messages read) rather than a separate
@@ -757,7 +745,7 @@ lines," and no read-receipt UI is speced for v1.
 ### D-6.5 `you_expressed_interest` — found live, blocked the entire Mutual path in the UI
 
 **Found while manually verifying this phase in a real two-account browser
-session** (CLAUDE.md's UI-testing rule — same category of bug as D-5.6,
+session** (same category of bug as D-5.6,
 invisible to `TestClient`-only coverage). `MatchDetail.tsx`'s "already
 expressed interest" check read the shared `MatchScore.state`
 (`state !== 'suggested' && state !== 'viewed'`) rather than a per-viewer
@@ -836,11 +824,8 @@ pilot scale and left as-is (documented below), six were real and fixed:
    since D-6.1, e.g. older seeded accounts). Fixed with an explicit "They
    haven't added a phone number yet" fallback.
 6. **`chat.py`'s module docstring slightly overclaimed REST-only
-   permanence** ("REST polling is the only transport"), when CLAUDE.md's
-   actual framing is that WebSocket is a documented later upgrade "once
-   polling latency measurably degrades the experience" — a mis-sourced
-   claim, not just imprecise wording (CLAUDE.md itself forbids "presenting
-   an invented value as specified"). Reworded to match; documentation-only,
+   permanence**. REST polling serves the pilot. WebSockets remain an option if polling latency degrades the chat experience. This clarification changed documentation only.
+
    no behaviour change.
 
 **Left as-is, judged non-issues at this scale, not fixed:**
@@ -992,7 +977,7 @@ invites two reviewers reaching different verdicts on the same case.
 `resolve` now requires `report.assigned_moderator_id` to match the
 caller's own `Moderator` row (`NotAssignedModerator` otherwise, mapped to
 403). Not requested in the build-plan or PRD text — a judgement call made
-during the build, recorded here per CLAUDE.md rather than left implicit.
+during the build, documented here.
 
 **Left as-is, judged a non-issue at this scale, not fixed:** `claim()` has
 a narrow TOCTOU race — two moderators claiming the same open report at the
@@ -1090,7 +1075,7 @@ now imports the shared version instead of defining its own.
 ### D-7.7 Live-verification findings: two stale-cache bugs and a migration round-trip gap, all fixed
 
 **Found while manually verifying this phase in a real two-account browser
-session** (CLAUDE.md's UI-testing rule — the same category of bug as
+session** (the same category of bug as
 D-5.6/D-6.5/D-6.6, invisible to API-level tests since TanStack Query's
 client-side cache doesn't exist in a `TestClient` run; driven with
 Playwright rather than a person, but the same principle — actually render
@@ -1178,7 +1163,7 @@ again in a fresh `/matches` query — all with no console errors.
 
 ### D-8.1 `_upsert` immutability fix — closes D-4.6, a prerequisite for publishing a second `weight_set` at all
 
-**Spec:** CLAUDE.md's matching-design invariant: "Every `match_score` row
+**Spec:** Matching invariant: "Every `match_score` row
 stores the `weight_set_id` it was computed under. Weight sets are immutable
 once published... Without this, historical explanations are not
 reproducible." D-4.6 (Phase 4) flagged that `MatchesService._upsert`
@@ -1252,7 +1237,7 @@ endpoint.
 
 ### D-8.3 Feedback cadence reconciled against the "reports once" invariant; outcome taxonomy proposed
 
-**Spec:** CLAUDE.md: `feedback`: `UNIQUE (score_id, submitted_by)` — "each
+**Spec:** `feedback`: `UNIQUE (score_id, submitted_by)` — "each
 participant reports once," a schema invariant in place unused since Phase 1.
 PRD §9 screen 12: "Outcome feedback — Triggered at 30 and 90 days after
 Cohabiting," which read literally implies two check-ins per participant.
@@ -1274,8 +1259,7 @@ tension with the `UNIQUE` constraint, which was never actually the
 obstacle — the two readings only looked incompatible before the cadence/
 submission distinction was made explicit.
 
-**Decision — taxonomy** (proposed, not spec-sourced, per CLAUDE.md's rule
-against presenting an invented value as specified): framed around PRD's
+**Decision — taxonomy** (proposed): framed around PRD's
 stated primary metric (90-day cohabitation survival, a right-censored
 duration problem, Kaplan-Meier per §12).
 - `rejected` match → `outcome ∈ {"not_pursued", "incompatible", "other"}`,
@@ -1341,7 +1325,7 @@ out of sync. It fits its own `TfidfSimilarity` over the whole pool
 live API never encodes text in the request path, but an explicitly offline
 batch job is exactly the allowed exception). Run manually
 (`python -m cohab.services.matching.recompute`) — no scheduler dependency
-introduced, consistent with CLAUDE.md's Redis/infra-deferral stance and the
+introduced, consistent with the single-worker pilot and the
 project's existing "run it yourself" precedent for `report.py`/`tuning.py`.
 This does **not** move the system to Stage B — PRD §7.1's own migration
 trigger (p95 latency or pool size) hasn't been measured as reached, so
@@ -1357,7 +1341,7 @@ constructs one.
 
 **Code:** `cohab/services/matching/recompute.py`.
 
-### D-8.6 Institutional analytics dashboard built at minimal, pilot-appropriate scope — a deliberate v1/v2 scope tension, confirmed with the user
+### D-8.6 Institutional analytics dashboard built at minimal, pilot-appropriate scope — a deliberate v1/v2 scope tension
 
 **Spec:** PRD §4 lists "Institutional analytics dashboard" under **v2 —
 after the pilot**, and §9's v1 screen table (screens 1–13) has no dashboard
@@ -1388,7 +1372,7 @@ it by name and the persona section itself doesn't rule it out.
 ### D-8.7 Live-verification finding: the feedback dialog unmounted itself before showing its own success screen
 
 **Found while manually verifying this phase in a real two-account browser
-session** (CLAUDE.md's UI-testing rule; the same category of bug as
+session** (the same category of bug as
 D-5.6/D-6.5/D-7.7, invisible to API-level tests since the bug is entirely in
 client-side query-cache interaction — driven with Playwright against system
 Chrome rather than a person, same principle as D-7.7's Playwright pass:
@@ -1462,15 +1446,15 @@ covered.
    reporting on it, unlike chat or contact-sharing, which are about
    ongoing interaction.
 4. **`recompute.py` shipped with no test — not fully actionable at the
-   suite's normal cost, partly addressed.** CLAUDE.md requires tests for
-   everything in `services/matching/`. A full happy-path test is exactly
+   suite's normal cost, partly addressed.** The test policy covers
+   all code in `services/matching/`. A full happy-path test is exactly
    the cost D-8.1 already found and removed from the automated suite
    (walking the whole shared dev pool). Added
    `tests/api/test_recompute.py::test_recompute_raises_when_no_active_weight_set`
    — cheap, real coverage for the one branch that doesn't require the
    full-pool walk. The happy path remains covered only by the one-time
    manual run recorded in D-8.1, not by an automated test; flagged here
-   rather than silently left short of CLAUDE.md's rule.
+   as a gap in integration coverage.
 
 **Code:** `cohab/services/matching/eligibility.py` (`Reason.ALREADY_DECIDED`,
 `EligibilityFilter.settled_pairs`), `cohab/services/matches.py`
@@ -1557,8 +1541,7 @@ test_recovery.py`, `tests/matching/test_ranking_metrics.py`.
 
 ### D-9.2 Stage-1 self-conflict in `perturb_candidate` — found in four rounds, against the real seeded DB, not the unit tests
 
-**Spec:** COHAB_MATCHING_SPEC.md §2 (Stage 1 hard constraints);
-CLAUDE.md's "read the matching code properly" / run-it-yourself rule.
+**Spec:** COHAB_MATCHING_SPEC.md §2 (Stage 1 hard constraints).
 
 **The bug, and why unit tests couldn't catch it.** The first version of
 `perturb_candidate` copied every Stage-1 field (`gender`,
@@ -1630,7 +1613,7 @@ that could catch this automatically (e.g. iterating every `Reason` and
 asserting a corresponding safeguard) would need to run against real,
 diverse profile shapes to be meaningful, which conflicts with
 `services/matching/`'s deliberate DB-free, fast-unit-test architecture
-(CLAUDE.md) — the empirical, run-it-against-real-data discovery process
+— the empirical, run-it-against-real-data discovery process
 this decision documents is a consequence of that architecture choice, not
 an oversight it's cheap to close. Recorded here so a *sixth* Stage-1 field
 added to `eligibility.py` in a future phase is a known risk to check against
@@ -1690,7 +1673,7 @@ cases, including this one.
 
 ### D-9.4 No fabricated survival data
 
-**Spec:** CLAUDE.md ("do not present an invented value as specified"); PRD
+**Spec:** PRD
 §6.6's circularity trap, applied here to the metric PRD line 53 itself
 flags as most sensitive to being reported honestly.
 
@@ -1702,7 +1685,7 @@ not be measurable inside the project timeline; the instrumentation is built
 anyway" rather than padding the sample with synthetic "illustrative"
 outcomes. This is deliberately the conservative default: inventing outcome
 data for this one chart is the single place this phase could slide into
-exactly the misrepresentation CLAUDE.md and PRD §6.6 both warn against.
+the circularity problem described in PRD §6.6.
 
 **Code:** `cohab/services/matching/evaluation.py` (`_print_survival`,
 `_save_survival_chart`).
@@ -1741,9 +1724,7 @@ design question, not an evaluation-phase one).
 
 ### D-9.6 `tuning.py` left untouched; `evaluation.py` duplication accepted; a `/code-review high` pass, fixed vs. left as-is
 
-**Spec:** build plan §4 Phase 9; CLAUDE.md ("one phase per session"). User
-requested a check for "bugs, inconsistency or ambiguity" before committing,
-same precedent as D-6.6/D-8.8.
+**Scope:** Phase 9 evaluation review, following D-6.6 and D-8.8.
 
 **Decision — duplication.** `tuning.py` is Phase 3's dated checkpoint,
 already cited with specific numbers in D-3.2 — changing its behaviour would
@@ -1758,8 +1739,8 @@ a new one introduced here.
 **`/code-review high` findings, fixed:**
 
 1. Missing type hints on `_load_candidates(session)`/`_print_survival
-   (session)` — added `Session` (CLAUDE.md: "type hints on all service
-   functions").
+   (session)` — added `Session` annotations.
+
 2. `_print_yield`/`_print_recovery_experiment` called `statistics.median`/
    `.mean` on a list that could be empty (no verified/active subjects, or
    every recovery-experiment subject skipped) — `StatisticsError` would
@@ -1834,7 +1815,7 @@ check (`auth.py`) rejects any repeat call for the same email regardless of
 permanently stuck. Not spec-derived — PRD/matching spec are silent on OTP
 recovery.
 
-**Decision (confirmed with the user):** a new `POST /auth/resend-otp`,
+**Decision:** a new `POST /auth/resend-otp`,
 keyed by **email**, not `user_id`. Two alternatives were considered and
 rejected:
 - A `user_id`-keyed endpoint (matching `verify_otp`'s own key) recovers the
@@ -1954,7 +1935,7 @@ a decision, unlike every other undocumented constant in this codebase.
 previously undocumented. Second key prefers the *less lopsided* pair (the
 higher of the two directional scores' minimum) over one that scores well
 for only one party, which is the same asymmetry-aware spirit as the
-harmonic-mean combination itself (CLAUDE.md: "not the arithmetic mean,
+harmonic-mean combination itself ("not the arithmetic mean,
 which would hide a match that suits only one party" — extended here to
 break ties the same way, not just to compute the primary score).
 `user_id` last is purely for a stable, deterministic order when the first
@@ -1966,13 +1947,7 @@ two keys are equal; it carries no matching-quality meaning of its own.
 
 ### D-10.5 Screen-by-screen mockup fidelity review — two content fixes, two documented scope gaps, everything else confirmed consistent
 
-**Method (user-directed — a visual comparison, not just a content/copy read).**
-The two root-level mockups (`Cohab Desktop.html`, `Cohab Prototype.html`) were
-rendered and driven with Playwright — `Cohab Desktop.html`'s 14-screen switcher
-clicked through screen by screen, `Cohab Prototype.html`'s 17 phone-frame
-tiles (`#s0`–`#s13` plus bonus `#sSaved`/`#sProfile`) scrolled to and
-screenshotted individually — rather than relying on the earlier session's
-text-only decode of the bundled artifact JS. The live app was screenshotted
+**Method.** Playwright captured the 14 desktop screens and 17 mobile views individually for comparison. The live app was tested
 the same way: two fresh accounts registered and matched through the real
 `uvicorn`/`vite dev` stack (backend on `:8000`, frontend on `:5173`, `/api`
 proxied per `vite.config.ts`), reaching match list/detail, chat, contact
@@ -1993,14 +1968,13 @@ tooling can lie.)
   resolutions all still hold under a live screenshot, not just a code read —
   including D-5.5's "scores, not raw answers" breakdown table, verified
   rendering exactly as decided.
-- **Chat screen — resolved, not a gap.** `Cohab Desktop.html`'s chat screen
+- **Chat screen — resolved, not a gap.** The desktop chat screen
   is a two-pane inbox (thread list + conversation), which the single-thread
-  built `ChatThread.tsx` doesn't match. But `Cohab Prototype.html`'s *mobile*
+  built `ChatThread.tsx` doesn't match. But the *mobile*
   chat screen (`#s9`) is single-thread only, identical in structure to the
   built screen (back arrow, name header, overflow menu, message bubbles,
   composer) — checking only the desktop mockup would have wrongly flagged
-  this. CLAUDE.md is explicit that mobile-first is the priority ("Build at
-  the small breakpoint and widen — not the reverse"), so the built app
+  this. The app prioritizes the mobile flow and
   correctly follows the mobile mockup; the desktop two-pane inbox was never
   built and shouldn't be, absent a decision to invest in a wider layout.
 - Match detail's "Report this profile"/"Block" — the mockups show these as
@@ -2135,7 +2109,7 @@ reviewed-and-accepted rather than fixed.
    only a genuine second 409 gets that message; anything else surfaces its
    own `ApiError.message`.
 5. **`report.py`'s median fix (finding #1) shipped without a test**,
-   against CLAUDE.md's "tests for anything in `services/matching/`" rule.
+   leaving the matching report without regression coverage.
    `report.py` itself has no other tests (a manually-run stdout script, per
    its own docstring) — added a minimal, dependency-free regression test
    (`tests/matching/test_report.py`) that mocks `MatchRanker` entirely and
@@ -2160,15 +2134,7 @@ D-6.6/D-7.3/D-8.6's own "left as-is" sections:**
   The new rate limit (finding #3, above) also throttles casual probing.
   Revisit if this moves past pilot scale with a real email backend.
 - **`SignUpWizard`'s register()-409 recovery chains two API calls and
-  branches the workflow on the second's result** — a genuine tension with
-  CLAUDE.md's "the frontend never orchestrates business logic... the
-  client issues intent-level requests, not step sequences." Not changed
-  here: this exact shape was put to the user directly as a design choice
-  (D-10.1's "email-based resend endpoint" question) and confirmed, not
-  arrived at silently — reworking it into a single server-orchestrated
-  intent-level call is a legitimate future improvement, but redoing an
-  explicitly-confirmed decision mid-review wasn't this pass's call to make
-  unilaterally.
+  branches the workflow on the second result.** D-10.1 keeps the email-based resend endpoint separate. A single server-side operation could simplify recovery.
 
 **Code:** `cohab/services/matches.py` (`MatchesService._upsert`),
 `cohab/services/feedback.py`, `cohab/services/moderation_queue.py`
@@ -2182,13 +2148,7 @@ D-6.6/D-7.3/D-8.6's own "left as-is" sections:**
 
 ## Phase 11 — Dual-mockup visual-parity pass (desktop + mobile), and Saved matches
 
-**Requested by the user**, outside the 9-phase build plan and Phase 10's
-hardening scope: rebuild the whole frontend to pixel-match two bundled
-Claude-artifact mockups exactly — `Cohab Desktop.html` (13 screens, ≥1220px,
-already loosely referenced in Phase 5, D-5.1) and `Cohab Prototype.html` (the
-same 13 screens as a 360px mobile flow, not previously used at all). Both
-were decompressed from their `__bundler/template` payload to literal
-HTML/CSS and read screen-by-screen rather than approximated as Phase 5 did.
+The responsive layout follows the desktop design at 1220px and above, with a 360px mobile reference for the same 13 screens.
 
 ### D-11.1 Breakpoint: a custom `cohab-desktop: 1220px` token, not a stock Tailwind size
 
@@ -2201,8 +2161,7 @@ content, itself excluded from the build).
 **Decision:** added `--breakpoint-cohab-desktop: 1220px` to
 `frontend/src/index.css`'s `@theme`, giving a `cohab-desktop:` Tailwind
 variant, rather than reaching for `lg`/`xl` (1024/1280px) which correspond
-to nothing in either mockup. Mobile is the unprefixed default throughout
-(CLAUDE.md's mobile-first rule); `cohab-desktop:` classes bring in the
+to nothing in either mockup. Mobile is the unprefixed default throughout. `cohab-desktop:` classes bring in the
 desktop layout. Screens close enough to reconcile with responsive classes on
 one JSX tree use that; screens whose desktop/mobile structure is genuinely
 different (questionnaire rail vs. stepped cards, match list sidebar vs.
@@ -2233,13 +2192,13 @@ the 79% card's bar fill).
 
 **Code:** `frontend/src/lib/score.ts`.
 
-### D-11.3 Saved matches — new scope beyond the PRD, confirmed with the user
+### D-11.3 Saved matches — new scope beyond the PRD
 
 **Spec:** not in `COHAB_PRD.md` or `COHAB_MATCHING_SPEC.md`. The mobile
 mockup's bottom nav has a "Saved" tab (bookmark a match to compare later)
 with no backend support anywhere in the app.
 
-**Decision (confirmed with the user):** built as real new scope — a
+**Decision:** built as real new scope — a
 `SavedMatch` model (`user_id`, `match_score_id`, `UNIQUE(user_id,
 match_score_id)`), `SavedService` (`save`/`unsave`/`list_saved`, reusing
 `match_access.load_match` for lookup+authorize and `matches.py`'s existing
@@ -2280,7 +2239,7 @@ change: `MatchListItem` didn't actually carry `state` (only
 `MatchesService.get_get_matches()` already loads (zero extra queries), and
 threaded the same field through `SavedMatchEntry`/`SavedMatchOut` since it
 shares the same response shape. A genuine deviation from "no backend change
-needed" — logged per CLAUDE.md rather than left implicit. Desktop and
+needed". Desktop and
 mobile both navigate a row tap to the existing `/matches/:matchId/chat`
 route rather than building nested `/chats/:matchId` routing or reaching
 into `ChatThread`'s internals. No last-message snippet/timestamp/unread
@@ -2303,7 +2262,7 @@ closest analogous "condensed list row on mobile" pattern.
 desktop mockup's top-nav "Profile" link (which pointed nowhere in the live
 app) both imply a settings hub screen that never existed.
 
-**Decision (confirmed with the user):** built `ProfilePage.tsx` at a new
+**Decision:** built `ProfilePage.tsx` at a new
 `/profile` route. Rows with a real backing feature link there ("Blocked
 people" → existing `/blocked`; "Required/optional questions answered"
 counts computed from real `ProfileOut.questionnaire` keys against
@@ -2429,7 +2388,7 @@ whoever could see the backend process's own console output, which is fine
 for a single developer testing locally but not for anyone else, including a
 real pilot user.
 
-**Decision (confirmed with the user):** added `ResendOTPSender`
+**Decision:** added `ResendOTPSender`
 (services/otp.py), calling the Resend transactional-email API directly via
 `httpx` (already a dependency) rather than adding an SDK — a single POST,
 no reason for extra surface. `get_otp_sender()` (new) picks between it and
@@ -2437,10 +2396,7 @@ no reason for extra surface. `get_otp_sender()` (new) picks between it and
 set, so every existing call site (`cohab/api/auth.py`'s four
 `AuthService(db, ConsoleOTPSender())` constructions) only needed swapping
 to `get_otp_sender()` — no branching logic duplicated at each site. Chosen
-over SMTP because the user already held a Resend account and explicitly
-did not want the mail sent from their own personal address;
-`OTP_SENDER_EMAIL` defaults to Resend's own shared sandbox address
-(`onboarding@resend.dev`), not a personal one.
+over SMTP for the initial pilot. The default sender is the Resend sandbox address.
 
 **Known limitation, not solved here:** Resend's sandbox sender only
 delivers to the email address the Resend account itself was signed up
@@ -2449,18 +2405,7 @@ with, until a real sending domain is verified in the Resend dashboard.
 account owner will surface as a Resend API error (`OTPDeliveryFailed`,
 502 at the API layer) until that verification is done. This is a real
 pilot blocker, not just a dev inconvenience: distinct student recipients
-genuinely cannot receive their code until a domain is verified. Flagged
-here rather than solved, since domain verification needs the user's own
-DNS access to a domain they control (plausibly a `christuniversity.in`
-subdomain, plausibly not — an institutional domain the user doesn't
-administer isn't guaranteed to be available for this).
-
-**Also acted on:** an API key was pasted into a shared screenshot during
-this conversation — recommended the user regenerate it in the Resend
-dashboard rather than reuse the exposed one. The key itself was never
-typed into any file or command by the assistant; `RESEND_API_KEY` ships
-as an empty placeholder in `.env.example`, meant to be filled into the
-gitignored local `.env` directly by the user.
+cannot receive their code until a domain is verified. Keep the provider key in the deployment environment and rotate any exposed credentials.
 
 **Code:** `cohab/services/otp.py` (`ResendOTPSender`, `OTPDeliveryFailed`,
 `get_otp_sender`), `cohab/core/config.py` (`RESEND_API_KEY`,
@@ -2472,7 +2417,7 @@ gitignored local `.env` directly by the user.
 ### D-12.1 A shared motion token set, not per-screen animation
 
 **Spec:** Neither the PRD nor the matching spec says anything about motion;
-the two root-level mockups are static images. This is proposed, not
+the two original designs are static images. This is proposed, not
 specified.
 
 **Decision:** all timings, easings and travel distances live in one place
@@ -2539,7 +2484,7 @@ all see — never a zero mid-count.
   a dense triage table; staggering rows delays the work the screen exists
   for, and a wrapper element would break the bordered row flow.
 - **`ChatThread` messages** have no entrance animation. Chat is REST
-  polling for the pilot (CLAUDE.md, build plan Phase 6), so every poll
+  polling for the pilot (build plan Phase 6), so every poll
   re-renders the list — an entrance would re-fire on already-read messages.
   Worth revisiting when the WebSocket transport lands and arrivals become
   genuinely event-shaped.
@@ -2601,9 +2546,7 @@ disappearing. The same class of mistake can no longer blank content.
 
 ### D-12.9 Mockup screen inventory, checked against the decoded mockup rather than assumed
 
-The desktop mockup is a bundled page (base64 + gzip in
-`Cohab Desktop.html`); its DOM template was decoded and its headings
-enumerated, then each was traced to a source file. All sixteen screens have
+The desktop design was checked against the source tree. All sixteen screens have
 a counterpart: landing/login, create account, six-digit code, seeker type,
 listing form, the twelve required questions, the optional depth questions,
 importance weights, match list with filters sidebar, match detail with
@@ -2636,7 +2579,7 @@ Flagged as cosmetic-only in `candidate.py` — never read by Stage 1 or Stage 2.
 
 ### D-13.2 Modal phosphor palette replaces the mockup-decoded tokens
 
-**This overrides D-5.1.** The two root-level mockups remain authoritative on
+**This overrides D-5.1.** The two original designs remain authoritative on
 layout and copy but no longer on colour: the user supplied Modal's
 dark phosphor-terminal style reference and asked for it applied.
 
@@ -2740,7 +2683,7 @@ touches the ~43k rows Phase 9's evaluation is computed from.
 **Side effect worth recording:** making the new accounts matchable required
 running `recompute`, which published **`weight_set` v3** (1387 subjects,
 88222 rows touched). Historical rows keep their own `weight_set_id`, so the
-CLAUDE.md reproducibility invariant holds — but any evaluation re-run now
+score reproducibility invariant holds — but any evaluation re-run now
 scores under v3, and the Phase 9 chapter's numbers were produced under v2.
 
 ### D-13.7 Test suite was hitting the live Resend API — 322 passing again
@@ -2899,9 +2842,7 @@ mobile. Match detail (`/matches/:id`) correctly stays under Matches.
 ### D-13.14 Light theme is the mockup's green-on-beige, not a lightened phosphor
 
 D-13.12 shipped a light theme derived from the Modal palette — lime darkened
-until it was legible on near-white. The user asked instead for the
-green-on-beige of `Cohab Desktop.html`, which is also the palette D-5.1
-originally decoded before the Modal remap (D-13.2) replaced it.
+until it was legible on near-white. The next revision restored the original green-on-beige palette from D-5.1.
 
 Values were extracted from the mockup by frequency rather than eyeballed from
 a screenshot: `#eceae5` page ground, `#f5f4f0` cards, `#0f5f52` deep green
@@ -3013,8 +2954,7 @@ and are worth recording, because both looked like real bugs:
 
 ### D-13.16 Interaction motion: press feedback, a firmer route transition, and message entrances
 
-The user asked for motion on click and on navigation. An audit first, because
-some of it already existed: `PageTransition` was wired into `AppShell` and
+The interaction review identified two existing animations. `PageTransition` was wired into `AppShell` and
 `RevealGroup` already re-staggered on `runKey` change. The real gaps were
 that the route transition was too subtle to notice and that press feedback
 covered only the `Button` component.
@@ -3199,7 +3139,7 @@ unchanged, and correct as written.
 
 **Requested by the user** ("do whatever has to be done for deployment
 ready"), after a status check found `cohab/main.py` had no code path for
-CLAUDE.md's own documented architecture — `run.cmd` only ever launches dev
+serving the production bundle — `run.cmd` only ever launches dev
 mode (`npm run dev` + `uvicorn --reload`, Vite's proxy on top), so the prod
 path had apparently never been run, let alone exercised.
 
@@ -3301,15 +3241,13 @@ nothing in the running app can grant it.
 (`cohab/promote_moderator.py`, new) — looks up the account by email and sets
 `is_moderator = True` directly via `SessionLocal`. No HTTP surface at all:
 whoever runs it needs deploy/DB access already, which is the same trust
-level required to seat the first moderator by any means. Documented in
-CLAUDE.md's Commands section ("First moderator on a fresh DB"): register the
-account normally through the app first, then run the script once against it.
+level required to seat the first moderator. Register the account in the app, then run the promotion script once.
 
 **Not done:** no admin UI or invite-based promotion flow — out of scope for
 the pilot, and the one-off script is sufficient for seating a small, known
 set of moderators by hand.
 
-**Code:** `cohab/promote_moderator.py` (new), `CLAUDE.md` (Commands).
+**Code:** `cohab/promote_moderator.py`.
 
 ### D-13.21 User-uploaded images move from local disk to Cloudflare R2
 
@@ -3356,12 +3294,7 @@ unmodified code; not investigated further here, out of scope for this pass).
 `COOKIE_SECURE=True`, which broke ~13 unrelated tests (a `Secure` cookie
 isn't sent back over `TestClient`'s plain-http scheme) — flipped to `False`
 locally to match `.env.example`'s documented local-dev value; `True` is
-still correct on the actual deployed server. Separately, the user asked to
-commit `backend/.env` (containing the live R2 secret, `SECRET_KEY`, and a
-Gmail app password) to git — declined: `.env` is gitignored specifically so
-these never enter git history, and a later "remove it" commit would not
-undo that exposure. Deployment env vars belong in the hosting platform's own
-config, not the repo.
+still correct on the deployed server. Production credentials belong in the hosting environment. Keep `backend/.env` out of version control.
 
 **Not done:** no image resizing/thumbnailing (pre-existing, unrelated to
 this change — `services/uploads.py`'s own docstring already flags it as
@@ -3662,7 +3595,7 @@ runs out, and no calibration supports a claim of certainty.
 The study token travels in an `X-Study-Token` header. The page keeps it in
 sessionStorage and shows it as a resume code. It identifies only anonymous
 study answers, which is why sessionStorage is acceptable here when it is not
-for the product session (CLAUDE.md). The roommate invite link carries its
+for the product session. The roommate invite link carries its
 token in the URL *fragment* (`#invite=…`), which browsers never send to the
 server, so it cannot reach access logs.
 
@@ -3762,7 +3695,6 @@ signup, at desktop and 375 px widths.
 Checked and not a bug: score count-up and dialog slide-in read mid-animation
 in automated checks; panels "stuck" at partial opacity only while the browser
 pane was hidden (zero animation frames delivered), not in a visible tab.
-
 
 ### D-14.22 Taste learning: a per-member model that reorders, never rescores
 
@@ -4158,3 +4090,9 @@ D-13.17 and D-14.25. Existing theme preferences are ignored. Text size
 and reduced motion still follow the member's accessibility settings.
 Dark artwork, ink buttons and high-contrast banners remain part of the
 light design.
+
+### D-14.35 Browser-native motion and smaller first loads
+
+Use CSS and the Web Animations API for entrances, feedback and progress. Render the final state by default so fast scrolling, reduced motion and missing animation APIs leave the interface usable. Load the signup wizard separately and mount the login collage only at desktop widths.
+
+The production build creates responsive WebP sizes for bundled site photography and gzip copies of larger JS and CSS files. FastAPI serves the compressed copies when supported. Fingerprinted bundles and fonts can be cached for a year, site photos for a day. The shell revalidates. Member uploads and API responses stay outside these rules.

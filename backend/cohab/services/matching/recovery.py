@@ -186,9 +186,8 @@ def _gender_that_clears_stage_one(subject: Candidate) -> tuple[str, str]:
     roommates) — every candidate would then share the subject's gender and
     fail `_gender_pref_satisfied(subject.gender_preference, candidate.gender)`
     every time, silently zeroing out that subject's whole graded pool. Found
-    by actually running the recovery experiment against the seeded dev DB
-    (CLAUDE.md's "read the matching code properly" / run-it-yourself rule) —
-    the unit tests never caught it because `fixtures.make_candidate`'s
+    by actually running the recovery experiment against the seeded dev DB.
+    The unit tests never caught it because `fixtures.make_candidate`'s
     default is `gender_preference="any"`, which never hits this branch.
 
     Setting the candidate's own preference to "any" makes the reverse

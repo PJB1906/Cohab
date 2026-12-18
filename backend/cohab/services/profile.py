@@ -1,5 +1,4 @@
-"""PreferenceProfile CRUD, including the text-vector cache-on-save (CLAUDE.md,
-spec §7) and the importance-weighting write (spec §3 screen 6, bundled here
+"""PreferenceProfile CRUD, including the text-vector cache-on-save (spec §7) and the importance-weighting write (spec §3 screen 6, bundled here
 rather than a separate endpoint — one small table write, not a distinct
 workflow).
 """

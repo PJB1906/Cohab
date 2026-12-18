@@ -2,8 +2,10 @@ import { Roofline } from '@/components/Roofline'
 import { AuthStage } from './AuthStage'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginForm } from './LoginForm'
-import { SignUpWizard } from './SignUpWizard'
+import { lazy } from 'react'
 import { StepTransition } from '@/components/motion/StepTransition'
+
+const SignUpWizard = lazy(() => import('./SignUpWizard').then(m => ({ default: m.SignUpWizard })))
 
 export function AuthShell({
   children,

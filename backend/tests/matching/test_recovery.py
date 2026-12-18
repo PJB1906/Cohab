@@ -194,7 +194,7 @@ def test_fully_deviated_candidate_scores_lower_than_an_identical_clone():
 
 # --- regression: Stage 1 must actually pass, not just "look untouched" -----
 # All three found by running the recovery experiment against the seeded dev
-# DB (CLAUDE.md's run-it-yourself rule) — `fixtures.make_candidate`'s
+# DB — `fixtures.make_candidate`'s
 # defaults (gender_preference="any", smoking_dealbreaker=False,
 # seeker_type="needs_place") never exercised any of the three branches, so
 # the original unit tests above passed while the real DB run silently

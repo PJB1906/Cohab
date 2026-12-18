@@ -4,7 +4,7 @@ screen 13.
 Moderator auth reuses the reviewer's existing user session
 (docs/DECISIONS.md D-7.1): `get_or_create_moderator` resolves the caller's
 own `Moderator` audit row, creating it on first use rather than requiring a
-separate provisioning step. Framework-free per CLAUDE.md.
+separate provisioning step. Framework-free.
 """
 
 from __future__ import annotations

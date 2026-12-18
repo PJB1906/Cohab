@@ -12,7 +12,7 @@ export default defineConfig({
     },
   },
   server: {
-    // CLAUDE.md: same-origin in prod via FastAPI serving the built bundle;
+    // FastAPI serves the bundle on the same origin in production.
     // in dev, proxy /api to the backend rather than enabling CORS.
     proxy: {
       '/api': {

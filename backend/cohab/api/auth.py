@@ -1,6 +1,6 @@
 """POST /auth/register, /verify, /login, /logout — build plan §4 Phase 4.
 
-Thin per CLAUDE.md: validate (Pydantic), call `AuthService`, serialise. The
+Validate (Pydantic), call `AuthService`, serialise. The
 session cookie is set here, not in the service — cookies are an HTTP concern.
 """
 

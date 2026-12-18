@@ -22,7 +22,7 @@ export function OnboardingHeader({ back, listing = false, dirty = false, busy = 
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-cohab-card/95 backdrop-blur border-b border-cohab-border">
+      <header className="sticky top-0 z-40 bg-cohab-card cohab-desktop:bg-cohab-card/95 cohab-desktop:backdrop-blur border-b border-cohab-border">
         <div className="max-w-[1180px] mx-auto px-3 sm:px-6 min-h-16 flex items-center gap-2">
           {destination && (
             <button type="button" disabled={busy || saving} aria-label={editing ? 'Back to profile' : back ? 'Previous step' : 'Back to matches'}

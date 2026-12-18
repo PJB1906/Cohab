@@ -2,7 +2,7 @@
 
 `MatchRanker.rank()` always scores with `a=subject` (`scoring.py`), but the
 `match_score` table requires canonical `user_id_a < user_id_b` storage (one
-row per unordered pair — CLAUDE.md, PRD §5.2). Whichever of subject/candidate
+row per unordered pair — PRD §5.2). Whichever of subject/candidate
 is *not* the canonical `a` needs its `MatchResult` flipped before a row is
 written, and flipped back when reconstructing a stored row from the
 non-canonical party's viewpoint (`build_explanation` reads `sim_a` as "the

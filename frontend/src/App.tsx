@@ -51,8 +51,7 @@ const PairFlow = lazy(() => import('@/features/study/PairFlow').then((m) => ({ d
 
 function Home() {
   const { data: user, isLoading } = useSession()
-  if (isLoading) return null
-  return <Landing signedIn={Boolean(user)} />
+  return <Landing signedIn={isLoading ? undefined : Boolean(user)} />
 }
 
 function Onboarding({ children }: { children: React.ReactNode }) {

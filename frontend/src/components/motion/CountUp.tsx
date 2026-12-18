@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { gsap, MOTION, prefersReducedMotion } from '@/lib/motion'
+import { prefersReducedMotion, whenVisible } from '@/lib/motion'
 
 function format(n: number, decimals: number, locale?: string): string {
   if (locale) return Math.round(n).toLocaleString(locale)
@@ -24,7 +24,7 @@ export function CountUp({
   prefix = '',
   suffix = '',
   className,
-  duration = MOTION.slow,
+  duration = 0.55,
 }: {
   value: number
   decimals?: number
@@ -40,25 +40,20 @@ export function CountUp({
     const el = ref.current
     if (!el || prefersReducedMotion()) return
 
-    const ctx = gsap.context(() => {
-      const counter = { n: 0 }
-      gsap.to(counter, {
-        n: value,
-        duration,
-        ease: MOTION.easeOut,
-        scrollTrigger: { trigger: el, start: 'top 92%', once: true },
-        onUpdate: () => {
-          el.textContent = prefix + format(counter.n, decimals, locale) + suffix
-        },
-        onComplete: () => {
-          el.textContent = prefix + format(value, decimals, locale) + suffix
-        },
-      })
-    }, el)
-
+    let frame = 0
+    const stop = whenVisible(el, () => {
+      const start = performance.now()
+      function update(now: number) {
+        const t =
+          prefersReducedMotion() || duration <= 0 ? 1 : Math.min(1, Math.max(0, now - start) / (1000 * duration))
+        el!.textContent = prefix + format(value * (1 - (1 - t) ** 3), decimals, locale) + suffix
+        if (t < 1) frame = requestAnimationFrame(update)
+      }
+      frame = requestAnimationFrame(update)
+    })
     return () => {
-      ctx.revert()
-      el.textContent = prefix + format(value, decimals, locale) + suffix
+      stop?.()
+      cancelAnimationFrame(frame)
     }
   }, [value, decimals, locale, prefix, suffix, duration])
 

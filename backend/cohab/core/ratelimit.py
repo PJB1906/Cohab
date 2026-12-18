@@ -6,7 +6,7 @@ limits are generous on purpose: a whole class doing the study in one session
 shares a single campus NAT address, and the aim is to stop automated abuse,
 not people.
 
-In-process state is exact for the pilot's single uvicorn worker (CLAUDE.md);
+In-process state is exact for the pilot's single uvicorn worker;
 more workers would each keep their own window, which only loosens the limit.
 """
 

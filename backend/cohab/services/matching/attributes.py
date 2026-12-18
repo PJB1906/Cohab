@@ -118,7 +118,7 @@ def _interests(a: Candidate, b: Candidate, ctx: ScoringContext) -> tuple[float, 
 
 
 def _notes(a: Candidate, b: Candidate, ctx: ScoringContext) -> tuple[float, float]:
-    # Prefer the cached vectors written at profile save (CLAUDE.md, spec §7 —
+    # Prefer the cached vectors written at profile save (spec §7 —
     # "never encode inside the match request path") when both sides carry one
     # of the same kind. Falls back to the live text-similarity collaborator —
     # a raw-text transform — for a pool member saved before this cache

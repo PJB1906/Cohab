@@ -2,7 +2,7 @@
 
 New scope, added while porting the mobile mockup's "Saved" tab (not in
 `docs/COHAB_PRD.md` or `docs/COHAB_MATCHING_SPEC.md`; flag for
-`docs/DECISIONS.md`). Framework-free per CLAUDE.md.
+`docs/DECISIONS.md`). Framework-free.
 
 `load_match` (match_access.py) does the lookup+authorize step shared with
 chat/contact-share — `MatchNotFound`/`NotAParty` propagate from there rather

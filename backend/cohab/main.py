@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import socket
 import time
 from contextlib import asynccontextmanager
@@ -96,7 +97,7 @@ def _warn_if_port_already_serving() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Fit the shared TF-IDF vectorizer once per process, over whatever
-    lifestyle_notes exist in the DB right now (CLAUDE.md: text vectors are
+    lifestyle_notes exist in the DB right now (text vectors are
     computed once and cached, never inside the match request path — this is
     the "once" for the live API). Transform-only after this; a profile saved
     later with genuinely new vocabulary is out-of-vocabulary until the next
@@ -178,10 +179,36 @@ def _dist_file(rel_path: str) -> Path | None:
     return candidate if candidate.is_file() else None
 
 
+def _frontend_asset(request: Request, asset: Path) -> FileResponse:
+    """Cache only public build output. Only fingerprinted files are immutable."""
+    path = request.url.path
+    headers = {"Cache-Control": "no-cache"}
+    if re.fullmatch(r"/assets/[\w.-]+-[\w-]{8}\.(js|css|woff2)", path):
+        headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        if asset.suffix in {".js", ".css"}:
+            headers["Vary"] = "Accept-Encoding"
+            # Only negotiate explicit gzip support. Serve range requests verbatim.
+            accepted = request.headers.get("accept-encoding", "").lower().split(",")
+            gzip_ok = any(
+                re.fullmatch(r"gzip(?:\s*;\s*q=1(?:\.0{0,3})?)?", item.strip())
+                for item in accepted
+            )
+            if gzip_ok and "range" not in request.headers:
+                compressed = _dist_file(path + ".gz")
+                if compressed:
+                    headers["Content-Encoding"] = "gzip"
+                    mime = "text/javascript" if asset.suffix == ".js" else "text/css"
+                    return FileResponse(compressed, media_type=mime, headers=headers)
+    elif path.startswith("/photos/") and asset.suffix == ".webp":
+        headers["Cache-Control"] = "public, max-age=86400"
+    return FileResponse(asset, headers=headers)
+
+
 @app.middleware("http")
 async def serve_frontend(request: Request, call_next):
-    """CLAUDE.md: "vite build, and FastAPI serves the static bundle" —
-    same-origin, one deployable unit. Two gaps close here, both invisible in
+    """Serve the built Vite bundle from FastAPI for a single origin.
+
+    Two gaps close here, both invisible in
     dev because Vite's own dev server (a second process) already absorbs
     them (vite.config.ts):
 
@@ -216,13 +243,15 @@ async def serve_frontend(request: Request, call_next):
     wants_page = request.method in ("GET", "HEAD") and "text/html" in request.headers.get("accept", "")
     if wants_page:
         index = FRONTEND_DIST / "index.html"
-        return FileResponse(index) if index.is_file() else await call_next(request)
+        if index.is_file():
+            return FileResponse(index, headers={"Cache-Control": "no-cache"})
+        return await call_next(request)
 
     response = await call_next(request)
-    if response.status_code == 404:
+    if response.status_code == 404 and request.method in ("GET", "HEAD"):
         asset = _dist_file(path)
         if asset is not None:
-            return FileResponse(asset)
+            return _frontend_asset(request, asset)
     return response
 
 

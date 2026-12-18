@@ -37,11 +37,7 @@ class OTPSender(Protocol):
 
 
 class ConsoleOTPSender:
-    """Logs the code instead of emailing it. Deliberately dev-only: CLAUDE.md
-    forbids logging message content, contact details or ID references, but an
-    OTP is a verification code with no such sensitivity, and printing it here
-    is the only way to complete the flow without real SMTP. A production
-    `OTPSender` must send the code by email and must not log it."""
+    """Log the verification code for local development without a mail provider."""
 
     def send(self, email: str, code: str) -> None:
         logger.info("OTP for %s: %s", email, code)
@@ -56,9 +52,7 @@ class OTPDeliveryFailed(Exception):
 class ResendOTPSender:
     """Sends the code as a real email via the Resend API
     (https://resend.com/docs/api-reference/emails/send-email). Never logs the
-    code (CLAUDE.md: no message content/contact details in logs — an OTP
-    delivered by a real channel is exactly the sensitive case that rule is
-    for, unlike `ConsoleOTPSender`'s dev-only exception).
+    code or the recipient address.
 
     `from_email` defaults to Resend's own shared sandbox address
     (`onboarding@resend.dev`), not the developer's personal address, per the

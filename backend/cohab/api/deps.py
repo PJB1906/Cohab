@@ -1,5 +1,5 @@
 """FastAPI dependencies — the one layer allowed to know about `Request`/
-cookies/HTTP status codes (CLAUDE.md: services stay framework-free)."""
+cookies/HTTP status codes (services stay framework-free)."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def require_moderator(user: User = Depends(require_verified_user)) -> User:
 
 def get_text_encoder(request: Request) -> TfidfSimilarity:
     """The vectorizer fit once at app startup (`main.py`) over the DB's
-    corpus at that moment — transform-only from here on (CLAUDE.md: never
+    corpus at that moment — transform-only from here on (never
     encode inside the match request path)."""
     return request.app.state.text_encoder
 
