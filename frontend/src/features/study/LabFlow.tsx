@@ -169,16 +169,16 @@ function Setup({
       <StudyShell step="Consent">
         <h1 className="text-2xl font-semibold mb-4">Before you start</h1>
         <ul className="text-[14px] leading-[1.65] text-cohab-muted list-disc pl-5 mb-6 max-w-[680px] space-y-1.5">
-          <li>We collect your lifestyle answers and your choices between made-up profiles. Nothing else: no name, email, phone or account.</li>
+          <li>We collect your lifestyle answers and your choices between made-up profiles. We record choices, timing, ratings and any optional reasons under a study ID. Leave out identifying details.</li>
           <li>The profiles you compare are generated for the study. None of them is a real person.</li>
           <li>Responses are analysed in aggregate for a university project and may appear, anonymised, in its report.</li>
-          <li>You can stop at any time. You can withdraw at the end, which deletes everything you answered.</li>
+          <li>You can stop at any time. Use Studies and withdrawal with your private resume code to remove linked answers. Irreversible aggregates cannot be withdrawn.</li>
           <li>It takes about 20 minutes. There are no right answers.</li>
         </ul>
         <p className="text-[12px] text-cohab-subtle mb-4">Consent version {consentVersion}</p>
         <div className="flex gap-3">
           <Button onClick={() => consent.mutate()} disabled={consent.isPending}>
-            I agree, continue
+            I am 18+ and agree to participate
           </Button>
         </div>
         {consent.isError && <p className="text-cohab-accent text-sm mt-3">{errorText(consent.error)}</p>}

@@ -1,6 +1,6 @@
 """Cohab Lab and roommate-pair study flows (Cohab v2 plan W2/W3).
 
-Participants are anonymous: a random token is returned once and only its
+Study responses are pseudonymous: a random token is returned once and only its
 SHA-256 is stored. No product account, email, name or phone number is ever
 collected or shown, and nothing here reads a product table.
 """
@@ -54,8 +54,9 @@ class InvalidInput(StudyError):
 
 
 def study_enabled() -> bool:
-    """Feature flag. On unless STUDY_ENABLED is set to a false value, so a
-    production deploy can close the study without a code change."""
+    """Production collection needs explicit institutional clearance."""
+    if os.getenv("COHAB_ENV") == "production" and os.getenv("STUDY_APPROVED") != "true":
+        return False
     return os.environ.get("STUDY_ENABLED", "true").strip().lower() not in ("0", "false", "no", "off")
 
 
@@ -274,6 +275,7 @@ class PairService:
         pair = self.session.scalar(
             select(StudyPair)
             .where(StudyPair.invite_token_hash == hash_token(invite_token))
+            .with_for_update()
             .options(selectinload(StudyPair.members))
         )
         if pair is None:
@@ -338,6 +340,20 @@ class PairService:
         m.submitted_at = now
         self.session.commit()
         return m
+
+    def withdraw(self, token: str) -> None:
+        # Retire the invitation even if B withdraws. A third participant must
+        # never take their place. Leave the other person's answers untouched.
+        member = self.member(token)
+        pair = self.session.get(StudyPair, member.pair_id, with_for_update=True)
+        if pair is None:
+            raise UnknownToken
+        pair.invite_token_hash = hash_token(_new_token())
+        self.session.delete(member)
+        self.session.flush()
+        if not self.session.scalar(select(StudyPairMember.id).where(StudyPairMember.pair_id == pair.id)):
+            self.session.delete(pair)
+        self.session.commit()
 
     def status(self, token: str) -> dict:
         m = self.member(token)

@@ -31,6 +31,7 @@ def guess_content_type(name: str) -> str:
 
 @runtime_checkable
 class ImageStorage(Protocol):
+    def delete(self, name: str) -> None: ...
     def save(self, name: str, contents: bytes) -> None: ...
     def load(self, name: str) -> bytes | None: ...
 
@@ -42,6 +43,11 @@ class LocalDiskStorage:
 
     def __init__(self, directory: str) -> None:
         self._dir = Path(directory)
+
+    def delete(self, name: str) -> None:
+        if not name or Path(name).name != name or ":" in name or "\\" in name:
+            raise ValueError("Invalid file name")
+        (self._dir / name).unlink(missing_ok=True)
 
     def save(self, name: str, contents: bytes) -> None:
         self._dir.mkdir(parents=True, exist_ok=True)
@@ -72,6 +78,9 @@ class R2Storage:
         self._client.put_object(
             Bucket=self._bucket, Key=name, Body=contents, ContentType=guess_content_type(name)
         )
+
+    def delete(self, name: str) -> None:
+        self._client.delete_object(Bucket=self._bucket, Key=name)
 
     def load(self, name: str) -> bytes | None:
         try:

@@ -99,8 +99,10 @@ def set_taste(
 ) -> TasteOut:
     row = db.get(UserTaste, user.id)
     if row is None:
-        taste.refresh(db, user, weight_set.weights)
-        row = db.get(UserTaste, user.id)
+        row = UserTaste(user_id=user.id, enabled=body.enabled)
+        db.add(row)
+        db.flush()
     row.enabled = body.enabled
+    taste.refresh(db, user, weight_set.weights)
     db.commit()
     return _out(db, user, weight_set)

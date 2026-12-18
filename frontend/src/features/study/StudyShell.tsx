@@ -19,7 +19,9 @@ export function StudyShell({ children, step }: { children: React.ReactNode; step
           {step && <span className="text-[12.5px] tabular-nums text-cohab-muted">{step}</span>}
         </div>
       </header>
-      <main className="max-w-[880px] mx-auto px-4 py-6 pb-16">{children}</main>
+      <main className="max-w-[880px] mx-auto px-4 py-6 pb-16">{children}
+        <p className="mt-6"><a className="underline" href="/study">Studies and withdrawal</a></p>
+      </main>
     </div>
   )
 }

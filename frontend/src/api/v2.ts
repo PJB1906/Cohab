@@ -161,6 +161,7 @@ export const studyApi = {
     studyRequest<{ token: string }>('/pairs/join', null, { method: 'POST', body: json({ invite_token: invite }) }),
   submitPair: (token: string, body: Record<string, unknown>) =>
     studyRequest<PairStatus>('/pairs/me', token, { method: 'PUT', body: json(body) }),
+  withdrawPair: (token: string) => studyRequest<void>('/pairs/me', token, { method: 'DELETE' }),
   pairStatus: (token: string) => studyRequest<PairStatus>('/pairs/me', token),
 }
 

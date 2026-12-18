@@ -11,7 +11,7 @@ const actions = {
   coach: ['Suggest questions', 'Only saved habit scores are shared with the AI service.'],
   search: [
     'Ask Cohab',
-    'Only your search text is shared with the AI service. Leave out names and contact details.',
+    'Only your search text is shared with the AI service. Leave out names, contacts, exact addresses, passwords, codes, IDs and private messages.',
   ],
   agreement: ['Draft house rules', 'Only terms you both selected are shared with the AI service.'],
   listing: [
@@ -101,7 +101,7 @@ export function Assistant({
           )}
           {settings.data ? (
             <p className="text-[13px] leading-relaxed text-cohab-muted">
-              {details} Check the suggestions before using them.
+              Use this optional tool to share the following with Groq. {details} Check suggestions for errors.
             </p>
           ) : (
             <p className="text-sm" role="status">

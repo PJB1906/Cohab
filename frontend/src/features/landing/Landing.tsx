@@ -47,7 +47,7 @@ function HeroStack() {
   return (
     <div aria-hidden className="home-photos relative w-full mx-auto max-w-[600px] aspect-[1.12]">
       <SitePhoto sizes="(min-width: 1024px) 42vw, min(82vw, 510px)"
-        fetchPriority="high"
+        {...{ fetchpriority: 'high' }}
         src="/photos/friends-couch.webp"
         alt=""
         className="absolute right-0 top-0 w-[85%] h-[68%] object-cover rounded-[24px] border-4 border-white shadow-[var(--shadow-lift)]"

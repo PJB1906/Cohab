@@ -241,6 +241,12 @@ def submit_pair(body: PairSubmitIn, x_study_token: str = Header(...), db: Sessio
     return PairStatusOut(**svc.status(x_study_token))
 
 
+@router.delete("/pairs/me", status_code=204, response_class=Response)
+def withdraw_pair(x_study_token: str = Header(...), db: Session = Depends(get_db)) -> Response:
+    _errors(lambda: PairService(db).withdraw(x_study_token))
+    return Response(status_code=204)
+
+
 @router.get("/pairs/me", response_model=PairStatusOut)
 def pair_status(x_study_token: str = Header(...), db: Session = Depends(get_db)) -> PairStatusOut:
     return PairStatusOut(**_errors(lambda: PairService(db).status(x_study_token)))

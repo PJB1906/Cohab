@@ -21,10 +21,12 @@ from cohab.services.match_events import transition
 from cohab.services.planning import plan_view, shared_rooms, TERMS, TOPICS
 from cohab.services.notifications import public_key, valid_endpoint
 from cohab.services import taste
-from cohab.services.assistant import generate
+from cohab.services.assistant import generate, safe_search
+from cohab.services.privacy import ID_WINDOW, request_closure
 from cohab.services.pii import detect_pii
 from cohab.core.ratelimit import SlidingWindowLimiter
 
+closure_limit = SlidingWindowLimiter(5, 900)
 ai_limit = SlidingWindowLimiter(20, 3600)
 
 router = APIRouter(prefix="/member", tags=["member"])
@@ -277,8 +279,8 @@ def assist(body: Assist, db: DB, user: Member):
     if not ai_limit.hit(str(user.id)):
         raise HTTPException(429, "Please wait before requesting another suggestion.")
     if body.task == "search":
-        if not body.query.strip() or detect_pii(body.query):
-            raise HTTPException(422, "Enter your housing preferences without contact details.")
+        if detect_pii(body.query) or not safe_search(body.query):
+            raise HTTPException(422, "Use only housing preferences. Leave out addresses, contact details, codes and private information.")
         facts = body.query
     elif body.task == "listing":
         if not body.listing or user.seeker_type != "has_place":
@@ -326,9 +328,27 @@ def assist(body: Assist, db: DB, user: Member):
     return {"ids": ids, "filters": answer}
 
 
+class ClosureRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    password: str
+    confirm: bool = Field(strict=True)
+
+
+@router.post("/deletion-request", status_code=202)
+def queue_closure(body: ClosureRequest, user: Member, db: DB):
+    if not body.confirm:
+        raise HTTPException(422, "Confirm your request first.")
+    if not closure_limit.hit(str(user.id)):
+        raise HTTPException(429, "Please wait before trying again.")
+    if not request_closure(db, user, body.password):
+        raise HTTPException(403, "Check your current password and try again.")
+    return {"requested": True}
+
+
 @router.get("/settings")
 def settings(user: Member):
-    return {"activity": user.activity_at is not None, "id_status": user.id_review,
+    return {"deletion_pending": user.deletion_requested_at is not None,
+            "activity": user.activity_at is not None, "id_status": user.id_review,
             "push": bool(user.push_token), "push_key": public_key(), "ai": bool(os.getenv("GROQ_API_KEY"))}
 
 
@@ -399,6 +419,7 @@ def submit_id(file: UploadFile, db: DB, user: Member):
     if len(data) > 5242880:
         raise HTTPException(413, "Choose an image up to 5 MB.")
     user.id_image = encrypt_message(base64.b64encode(image_bytes(data)).decode())
+    user.id_submitted_at = datetime.now(timezone.utc)
     user.id_review = "pending"
     db.commit()
     return settings(user)
@@ -406,7 +427,7 @@ def submit_id(file: UploadFile, db: DB, user: Member):
 
 @router.delete("/student-id")
 def withdraw_id(db: DB, user: Member):
-    user.id_image = user.id_review = None
+    user.id_submitted_at = user.id_image = user.id_review = None
     db.commit()
     return settings(user)
 
@@ -446,6 +467,7 @@ def pending_reviews(db: DB, moderator: Moderator):
     # Fingerprint randomized ciphertext in Postgres. No document bytes are
     # returned until a moderator opens the image. A resubmission changes the token.
     pending = db.execute(select(User, func.md5(User.id_image)).where(
+        User.id_submitted_at > datetime.now(timezone.utc) - ID_WINDOW,
         User.id != moderator.id, User.id_review == "pending", User.id_image.is_not(None)))
     result = [dict(uid=m.id, name=m.full_name, institution=m.institution.name,
                    kind="id", revision=revision) for m, revision in pending]
@@ -458,7 +480,8 @@ def pending_reviews(db: DB, moderator: Moderator):
 
 @router.get("/reviews/{uid}/image")
 def review_image(uid: UUID, revision: str, db: DB, moderator: Moderator):
-    account = db.scalar(select(User).where(User.id == uid, func.md5(User.id_image) == revision)
+    account = db.scalar(select(User).where(User.id == uid, User.id_submitted_at > datetime.now(timezone.utc) - ID_WINDOW,
+                                          func.md5(User.id_image) == revision)
                         .with_for_update(read=True))
     if not account or moderator.id == uid or account.id_review != "pending" or not account.id_image:
         raise HTTPException(404, "Document unavailable")
@@ -477,11 +500,13 @@ def review(uid: UUID, body: Review, db: DB, moderator: Moderator):
     if not account or moderator.id == uid:
         raise HTTPException(403, "Cannot review this account")
     if body.kind == "id" and account.id_review == "pending":
+        if not account.id_submitted_at or account.id_submitted_at <= datetime.now(timezone.utc) - ID_WINDOW:
+            raise HTTPException(409, "This submission has expired.")
         revision = db.scalar(select(func.md5(User.id_image)).where(User.id == uid))
         if revision != body.revision:
             raise HTTPException(409, "The document changed. Refresh the review queue.")
         account.id_review = body.decision
-        account.id_image = None
+        account.id_submitted_at = account.id_image = None
     elif body.kind == "room":
         listing = db.scalar(select(Listing).where(Listing.user_id == uid).with_for_update())
         if not listing or listing.review_status != "pending" or listing.updated_at.isoformat() != body.revision:

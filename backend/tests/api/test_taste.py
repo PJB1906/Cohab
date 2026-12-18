@@ -73,6 +73,7 @@ def test_switching_off_restores_platform_order(client: TestClient, db_session: S
 
     off = client.put("/me/taste", json={"enabled": False}).json()
     assert off["enabled"] is False
+    assert off["decisions"] == 0 and off["insights"] == []
     assert all(i["taste_rank_change"] is None for i in client.get("/matches?limit=60").json())
     assert db_session.get(UserTaste, uuid.UUID(asha)).enabled is False
 

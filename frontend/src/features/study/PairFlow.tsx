@@ -139,6 +139,7 @@ function PairForm({
             ? 'Both of you have answered. Your pair is now part of the validation study.'
             : 'Your answers are saved. The pair counts once your roommate answers too.'}
         </p>
+        <ResumeCode token={token} />
         {!s.roommate_joined && inviteLink && <InviteBox link={inviteLink} />}
       </StudyShell>
     )
@@ -223,8 +224,8 @@ function PairForm({
 
       <label className="flex items-start gap-3 mt-8 text-[13.5px] text-cohab-muted max-w-[680px]">
         <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-        I agree to these answers being used, anonymised and in aggregate, in a university project report. No name or
-        contact detail is collected, and my roommate never sees my answers. (Consent {consentVersion})
+        I am at least 18 and voluntarily agree to these answers being used, anonymised and in aggregate, in a university project report. No name or
+        contact detail is requested. A study ID links my answers. My roommate cannot see them. I can withdraw linked responses with my private code, but irreversible aggregates cannot be withdrawn. (Consent {consentVersion})
       </label>
 
       <div className="sticky bottom-0 bg-cohab-bg/95 backdrop-blur py-3 mt-6 flex items-center gap-3">

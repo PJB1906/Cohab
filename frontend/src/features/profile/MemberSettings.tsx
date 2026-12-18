@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { DeletionRequest } from './DeletionRequest'
 import { android } from '@/android'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/client'
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import type { ListingOut } from '@/api/types'
 
-type Settings = { activity: boolean; id_status: string | null; push: boolean; push_key?: string; ai: boolean }
+type Settings = { deletion_pending: boolean; activity: boolean; id_status: string | null; push: boolean; push_key?: string; ai: boolean }
 const key = ['member-settings']
 const DeviceSettings = android ? lazy(() => import('@/AndroidShell').then(m => ({default:m.DeviceSettings}))) : null
 export function MemberSettings() {
@@ -139,6 +140,7 @@ export function MemberSettings() {
               </Button>
             )}
           </div>
+          <DeletionRequest pending={s.deletion_pending} />
         </>
       )}
       {(error || isError || update.error) && (
@@ -155,8 +157,8 @@ export function MemberSettings() {
         }}
       >
         <p className="text-sm">
-          Show only your name, institution and validity dates. Cover the number, barcode, address and other
-          details. Only a moderator can review this image. It is deleted after a decision or withdrawal.
+          For an optional badge, submit only your student ID, never government documents. Show only your name, institution and validity dates. Cover the number, barcode, address and other
+          details. Only a moderator can review this image. We encrypt it and remove it on decision or withdrawal. Review lasts up to seven days.
         </p>
         <input
           aria-label="Redacted student ID"

@@ -219,3 +219,22 @@ def test_sliding_window_expires_old_events() -> None:
     assert lim.hit("k", now=0) and lim.hit("k", now=1)
     assert not lim.hit("k", now=5)
     assert lim.hit("k", now=11.5)  # the first event has left the window
+
+
+def test_pair_withdrawal_while_closed(client, monkeypatch):
+    pair = client.post("/study/pairs").json()
+    invite = {"invite_token": pair["invite_token"]}
+    other = client.post("/study/pairs/join", json=invite).json()["token"]
+    path = "/study/pairs/me"
+    for i, token in enumerate((pair["token"], other)):
+        assert client.put(path, json=_pair_body(i), headers=_h(token)).status_code == 200
+    monkeypatch.setenv("COHAB_ENV", "production")
+    monkeypatch.delenv("STUDY_APPROVED", raising=False)
+    assert client.get("/study/instrument").json()["open"] is False
+    assert client.delete(path, headers=_h("wrong")).status_code == 401
+    assert client.delete(path, headers=_h(other)).status_code == 204
+    assert client.get(path, headers=_h(other)).status_code == 401
+    assert client.get(path, headers=_h(pair["token"])).json()["submitted"]
+    monkeypatch.setenv("STUDY_APPROVED", "true")
+    assert client.post("/study/pairs/join", json=invite).status_code == 401
+    assert client.delete(path, headers=_h(pair["token"])).status_code == 204

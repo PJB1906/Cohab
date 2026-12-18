@@ -1,3 +1,4 @@
+import anyio
 import logging
 import os
 import re
@@ -8,6 +9,8 @@ from pathlib import Path
 from typing import AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from starlette.responses import FileResponse, JSONResponse, Response
@@ -123,7 +126,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         session.close()
     app.state.text_encoder = TfidfSimilarity().fit(notes)
-    yield
+    if os.getenv("COHAB_ENV") == "production":
+        from cohab.services.privacy import maintain_privacy
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(maintain_privacy)
+            try:
+                yield
+            finally:
+                tasks.cancel_scope.cancel()
+    else:
+        yield
 
 
 app = FastAPI(title="Cohab", lifespan=lifespan)
@@ -154,7 +167,7 @@ def get_media(name: str) -> Response:
     side. `name` only ever comes from `uuid.uuid4().hex`-derived filenames
     this app itself generated, so a literal check is enough to refuse
     anything else rather than trusting path-join safety implicitly."""
-    if "/" in name or ".." in name:
+    if "/" in name or "\\" in name or ":" in name or ".." in name:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
     contents = get_image_storage().load(name)
     if contents is None:
@@ -271,6 +284,18 @@ async def serve_frontend(request: Request, call_next):
         if asset is not None:
             return _frontend_asset(request, asset)
     return response
+
+
+@app.exception_handler(RequestValidationError)
+async def private_validation(request: Request, exc: RequestValidationError) -> Response:
+    # Missing fields can otherwise echo the entire password-bearing body.
+    if request.scope["path"].rstrip("/") == "/member/deletion-request":
+        return JSONResponse(status_code=422, content={"detail": "Supply your current password and confirmation."})
+    if request.scope["path"].startswith("/auth/"):
+        errors = [{"loc": error["loc"], "msg": error["msg"], "type": error["type"]}
+                  for error in exc.errors()]
+        return JSONResponse(status_code=422, content={"detail": errors})
+    return await request_validation_exception_handler(request, exc)
 
 
 @app.exception_handler(OperationalError)

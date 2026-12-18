@@ -7,6 +7,22 @@ from typing import Literal
 from pydantic import BaseModel, Field, ConfigDict
 
 
+def safe_search(query: str) -> bool:
+    """Defence in depth for the only free-text model input."""
+    import unicodedata
+
+    text = unicodedata.normalize("NFKC", query).casefold()
+    if not re.fullmatch(r"[\w\s,₹.'’-]{1,250}", text) or not text.strip():
+        return False
+    if re.search(r"\b(?:otp|password|passcode|pin|token|secret|key|aadhaar|pan|passport|"
+                 r"bank|account|phone|email|address|house|flat|door|street|road|lane|block|"
+                 r"building|apartment|cross|main|http|www|bearer|login|chat|name)\b", text):
+        return False
+    if re.search(r"\w{24}|[a-z]+\d+[a-z]+|(?:\d[\s.,-]*){6}", text):
+        return False
+    return True
+
+
 class SearchFilters(BaseModel):
     model_config = ConfigDict(extra="forbid")
     max_rent: int | None = Field(None, gt=0, le=10000000)

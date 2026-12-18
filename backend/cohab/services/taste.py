@@ -253,8 +253,11 @@ def refresh(session: Session, user, platform_weights: Mapping[str, float]) -> Ta
     from cohab.models import UserTaste
 
     important = frozenset(w.attribute_name for w in user.attribute_weights if w.is_selected_important)
-    model = fit_taste(load_decisions(session, user.id), stated_weights(platform_weights, important))
     row = session.get(UserTaste, user.id)
+    # Turning off ranking also stops fitting a personal model. Raw match
+    # events remain part of the product record and can be used on re-enable.
+    decisions = load_decisions(session, user.id) if row is None or row.enabled else []
+    model = fit_taste(decisions, stated_weights(platform_weights, important))
     if row is None:
         row = UserTaste(user_id=user.id, enabled=True)
         session.add(row)

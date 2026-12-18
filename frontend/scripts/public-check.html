@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><title>Cohab local layout checks</title>
+<h1>Cohab local layout checks</h1>
+<p id="result">Running</p><pre></pre>
+<iframe title="Page under test" height="860"></iframe>
+<script type="module">
+if (location.hostname !== '127.0.0.1') throw Error('Loopback only')
+const frame = document.querySelector('iframe')
+const result = document.querySelector('#result')
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+const failures = []
+let count = 0
+const doc = () => frame.contentDocument
+const check = (ok, name) => { if (!ok) failures.push(name) }
+async function load(path, selector) {
+  await new Promise(resolve => { frame.onload = resolve; frame.src = path })
+  for (let i = 0; i < 100 && !doc().querySelector(selector); i++) await delay(80)
+  if (!doc().querySelector(selector)) throw Error('Missing ' + selector + ' at ' + path)
+  await doc().fonts.ready
+  await delay(180)
+}
+try {
+  for (const path of ['/', '/privacy', '/terms', '/contact', '/delete-account', '/about', '/community-guidelines', '/safety']) {
+    await load(path, '.public-links')
+    for (const width of [320,375,390,430,768,1024,1366,1920]) {
+      frame.width = width
+      await delay(120)
+      const page = doc()
+      const root = page.documentElement
+      check(root.scrollWidth <= root.clientWidth, path + ' overflow at ' + width)
+      check(page.querySelectorAll('h1').length === 1 && page.querySelectorAll('.public-links a').length === 7, path + ' structure')
+      for (const el of page.querySelectorAll('.policy h1,.policy h2,.policy a,header a,h1')) {
+        const box = el.getBoundingClientRect()
+        check(box.left >= -1 && box.right <= root.clientWidth + 1, path + ' ' + width + ' ' + el.textContent.slice(0,20))
+      }
+      const links = [...page.querySelectorAll('.public-links a')]
+      for (const [i, link] of links.entries()) {
+        const a = link.getBoundingClientRect()
+        for (const next of links.slice(i + 1)) {
+          const b = next.getBoundingClientRect()
+          check(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, path + ' overlapping footer ' + width)
+        }
+      }
+      result.textContent = 'Checked ' + (++count) + ' layouts'
+    }
+    if (path === '/privacy') {
+      doc().querySelector('a[href="#gmail"]').click()
+      for (let attempt = 0; attempt < 30 && Math.abs(doc().getElementById('gmail').getBoundingClientRect().top) >= 50; attempt++) await delay(80)
+      check(Math.abs(doc().getElementById('gmail').getBoundingClientRect().top) < 50, 'gmail target ' + doc().getElementById('gmail').getBoundingClientRect().top)
+      check(frame.contentWindow.location.hash === '#gmail','anchor URL')
+      frame.contentWindow.history.back()
+      await delay(250)
+      check(!frame.contentWindow.location.hash, 'back')
+      frame.contentWindow.history.forward()
+      await delay(250)
+      check(frame.contentWindow.location.hash === '#gmail', 'forward')
+    }
+  }
+  await load('/terms', '.policy')
+  doc().querySelector('.policy .skip').focus()
+  check(doc().activeElement.classList.contains('skip'), 'keyboard focus')
+  frame.contentWindow.location.hash = 'law'
+  await delay(900)
+  check(doc().querySelector('#law').getBoundingClientRect().top >= 0,'heading hidden')
+  frame.contentWindow.location.hash = ''
+  await delay(500)
+  await new Promise(resolve => { frame.onload = resolve; frame.contentWindow.location.reload() })
+  await delay(600)
+  check(doc().querySelector('h1')?.textContent === 'Terms of Service','reload')
+  frame.width = 375
+  await load('/login?mode=signup', 'button[aria-pressed]')
+  doc().querySelector('button[aria-pressed]').click()
+  await delay(120)
+  Array.from(doc().querySelectorAll('button')).find(b=>b.textContent.includes('Continue')).click()
+  await delay(800)
+  const form = doc().querySelector('form')
+  const boxes = [...form.querySelectorAll('input[type=checkbox]')]
+  check(boxes.length === 2 && boxes.every(b=>!b.checked && b.required && b.validity.valueMissing), 'required declarations')
+  const name = doc().querySelector('#su-name')
+  Object.getOwnPropertyDescriptor(frame.contentWindow.HTMLInputElement.prototype, 'value').set.call(name, 'Test student')
+  name.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }))
+  await delay(100)
+  for (const path of ['/privacy','/terms']) {
+    const link = form.querySelector('a[href="' + path + '"]')
+    check(link.target === '_blank' && link.rel.includes('noopener'), 'separate ' + path)
+    const policyTab = document.createElement('iframe')
+    policyTab.title = 'Policy destination'
+    document.body.append(policyTab)
+    await new Promise(resolve => { policyTab.onload = resolve; policyTab.src = link.href })
+    await delay(300)
+    check(policyTab.contentDocument.querySelector('h1') && doc().querySelector('#su-name').value === 'Test student', 'policy access ' + path)
+    policyTab.remove()
+  }
+  check(doc().documentElement.scrollWidth <= doc().documentElement.clientWidth,'signup overflow')
+} catch (error) { failures.push(error.message) }
+result.textContent = 'Complete. Layouts ' + count + '. Failures ' + failures.length
+document.querySelector('pre').textContent = failures.join('\n')
+document.title = result.textContent
+</script></html>
