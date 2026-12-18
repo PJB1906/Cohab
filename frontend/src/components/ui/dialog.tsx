@@ -16,12 +16,14 @@ export function Dialog({
   title,
   children,
   className,
+  scrollClassName,
 }: {
   open: boolean
   onClose: () => void
   title?: React.ReactNode
   children: React.ReactNode
   className?: string
+  scrollClassName?: string
 }) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -98,7 +100,7 @@ export function Dialog({
             </button>
           </div>
         )}
-        <div className="overflow-y-auto overscroll-contain p-4 pb-[calc(16px+env(safe-area-inset-bottom))] cohab-desktop:p-6">
+        <div className={cn('overflow-y-auto overscroll-contain p-4 pb-[calc(16px+env(safe-area-inset-bottom))] cohab-desktop:p-6', scrollClassName)}>
           {title !== undefined && (
             // aria-labelledby may point at an element hidden with
             // display:none, so this one id labels the dialog at every width.

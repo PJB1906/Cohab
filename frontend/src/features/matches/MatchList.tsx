@@ -32,7 +32,7 @@ type SeekerFilter = 'all' | 'has_place' | 'needs_place'
 const SEEKER_OPTIONS: [SeekerFilter, string][] = [
   ['all', 'Anyone'],
   ['has_place', 'Has a place'],
-  ['needs_place', 'Looking with you'],
+  ['needs_place', 'Needs a place'],
 ]
 
 type RoomFilter = 'any' | 'private' | 'shared'
@@ -362,7 +362,7 @@ export function MatchList() {
   return (
     <AppShell>
       <div className="mx-auto max-w-3xl lg:max-w-[1340px] px-3 sm:px-6 py-4 sm:py-6 grid lg:grid-cols-[272px_minmax(0,1fr)] gap-6 items-start">
-        <aside className="hidden lg:block sticky top-[80px] max-h-[calc(100dvh-110px)] overflow-y-auto surface rounded-[22px] p-5">
+        <aside aria-label="Match filters" tabIndex={0} className="hidden lg:block sticky top-[80px] max-h-[calc(100dvh-110px)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden surface rounded-[22px] p-5">
           {filters}
         </aside>
         <div className="min-w-0">
@@ -428,7 +428,8 @@ export function MatchList() {
           </div>
         </div>
       </div>
-      <Dialog open={showFilters} onClose={() => setShowFilters(false)} title="Filters" className="max-w-xl">
+      <Dialog open={showFilters} onClose={() => setShowFilters(false)} title="Filters" className="max-w-xl"
+        scrollClassName="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {filters}
         <button disabled={invalidRent} onClick={() => setShowFilters(false)} className="sticky bottom-0 w-full mt-4 h-12 rounded-full bg-cohab-fill text-cohab-on-fill font-bold disabled:opacity-50">
           Show {countLine}
