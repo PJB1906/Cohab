@@ -234,20 +234,14 @@ export function SignUpWizard({
           <p className="text-xs text-cohab-muted mb-4" id="phone-hint">Your number is shared only when you both agree.</p>
 
           <Label htmlFor="su-gender">Gender</Label>
-          <Select
-            id="su-gender"
-            required
-            value={gender}
-            onChange={(e) => setGender(e.target.value as Gender)}
-            className="mb-4"
-          >
-            <option value="" disabled>
-              Select…
-            </option>
-            <option value="female">Female</option>
-            <option value="male">Male</option>
-            <option value="non_binary">Non-binary</option>
-          </Select>
+          <Select id="su-gender" required value={gender} placeholder="Select gender"
+            onChange={value => setGender(value as Gender)} className="mb-4 h-[52px] px-4 text-base"
+            options={[
+              { value: 'female', label: 'Female' },
+              { value: 'male', label: 'Male' },
+              { value: 'non_binary', label: 'Non-binary' },
+            ]}
+          />
 
           <Label htmlFor="su-password">Password (at least 8 characters)</Label>
           <Input

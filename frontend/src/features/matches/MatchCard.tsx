@@ -109,6 +109,7 @@ export function MatchCard({
           </div>
         </button>
       </div>
+      {info?.photos.length ? <Gallery photos={info.photos} /> : null}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mt-4">
         <span className="font-semibold text-cohab-ink">
           ₹{item.budget_min.toLocaleString('en-IN')}
@@ -153,7 +154,6 @@ export function MatchCard({
           <Trust info={info} />
           <p>{summary(item)}</p>
           {item.course && <p>{item.course}</p>}
-          {info?.photos.length ? <Gallery photos={info.photos} /> : null}
           {info?.deposit != null && <Costs monthly={item.budget_min} deposit={info.deposit} />}
           <button className="font-bold text-cohab-primary min-h-11" onClick={details}>
             Explore compatibility →

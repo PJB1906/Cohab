@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui/select'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/client'
@@ -58,15 +59,7 @@ export function Household({ mid }: { mid: string }) {
       >
         <label className="flex-1 min-w-32 font-semibold">
           Bill
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="block w-full border border-cohab-border rounded-xl bg-cohab-card px-2 h-11"
-          >
-            {data.categories.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
+          <Select value={category} onChange={setCategory} options={data.categories.map(k=>({label:k,value:k}))} />
         </label>
         <label className="flex-1 min-w-28 font-semibold">
           I paid (₹)

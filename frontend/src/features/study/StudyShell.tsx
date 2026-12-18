@@ -21,7 +21,7 @@ export function StudyShell({ children, step }: { children: React.ReactNode; step
           </span>
           <div className="flex-1" />
           {step && <span className="text-[12.5px] tabular-nums text-cohab-muted">{step}</span>}
-          <ThemeToggle />
+          <ThemeToggle iconOnly />
         </div>
       </header>
       <main className="max-w-[880px] mx-auto px-4 py-6 pb-16">{children}</main>

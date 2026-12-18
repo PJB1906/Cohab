@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui/select'
 import { useRef, useState } from 'react'
 import { OnboardingHeader } from '@/components/OnboardingHeader'
 import { StepTransition } from '@/components/motion/StepTransition'
@@ -9,7 +10,7 @@ import { ChipPill } from '@/components/OptionPill'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Check, ChevronDown, ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { useSession } from '@/hooks/useSession'
 import { cn } from '@/lib/utils'
 import type { GenderPreference } from '@/api/types'
@@ -114,11 +115,8 @@ export function RequiredQuestionnaire() {
         <div className="min-w-0 w-full max-w-3xl mx-auto">
           <div className="flex items-center gap-2 justify-between mb-3 lg:hidden">
             <label className="relative min-w-0">
-              <select aria-label="Jump to section" className="max-w-full truncate appearance-none rounded-xl bg-cohab-card border border-cohab-border pl-3 pr-8 h-11 font-semibold text-sm text-cohab-ink"
-                value={index} onChange={e => goTo(Number(e.target.value))}>
-                {sections.map((name, i) => <option key={i} value={i}>{i < 2 ? name : `${i - 1}. ${name}`}</option>)}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 top-3.5 size-4" aria-hidden />
+              <Select label="Jump to section" value={String(index)} onChange={value=>goTo(Number(value))}
+                options={sections.map((name,i)=>({value:String(i),label:i<2?name:(i-1)+'. '+name}))} />
             </label>
             <span className="shrink-0 text-xs font-semibold">{answered}/{REQUIRED_QUESTIONS.length} answered</span>
           </div>

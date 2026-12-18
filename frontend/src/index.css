@@ -302,10 +302,11 @@ html {
 /* A visible, on-brand focus ring. The mockups never drew one — but every
    interactive surface in this app is reachable by keyboard, and a premium
    feel that only exists for mouse users is not one. */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-cohab-primary);
-  outline-offset: 2px;
-  border-radius: 6px;
+@layer base {
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-cohab-primary);
+    outline-offset: 2px;
+  }
 }
 
 /* Card lift. Applied to the hover target, which is the <a>/<button> wrapper,

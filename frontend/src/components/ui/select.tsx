@@ -1,34 +1,76 @@
-import * as React from 'react'
+import * as Menu from '@radix-ui/react-select'
+import { Check, ChevronDown } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+export function Select({
+  id,
+  label,
+  options,
+  value,
+  onChange,
+  placeholder,
+  required,
+  className,
+  icon,
+}: {
+  id?: string
+  label?: string
+  options: { value: string; label: string; icon?: ReactNode }[]
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  required?: boolean
+  className?: string
+  icon?: ReactNode
+}) {
   return (
-    <div className={cn('relative', className)}>
-      <select
+    <Menu.Root value={value} required={required} onValueChange={onChange}>
+      <Menu.Trigger
+        id={id}
+        aria-label={label}
         className={cn(
-          // appearance-none drops the native arrow, which the browser plants
-          // hard against the far edge with no way to reposition it — the
-          // custom chevron below sits at a normal, consistent inset instead.
-          'w-full box-border appearance-none rounded-[14px] border-[1.5px] border-cohab-border bg-cohab-card pl-4 pr-10 py-3.5 text-[15px] leading-[1.2] text-cohab-ink font-medium',
-          'focus:outline-none focus:border-cohab-primary focus:ring-4 focus:ring-cohab-primary/15',
-          'disabled:bg-cohab-bg disabled:text-cohab-muted',
+          'group flex w-full items-center justify-between gap-2 min-h-11 rounded-xl border border-cohab-border bg-cohab-card px-3 text-left text-sm font-medium text-cohab-ink cursor-pointer data-[placeholder]:text-cohab-muted data-[state=open]:border-cohab-primary data-[state=open]:outline-none [&>span:first-child]:truncate',
+          className,
         )}
-        {...props}
-      />
-      <svg
-        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-cohab-subtle"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
       >
-        <path d="M6 9l6 6 6-6" />
-      </svg>
-    </div>
+        {icon ?? (
+          <>
+            <Menu.Value placeholder={placeholder} />
+            <Menu.Icon asChild>
+              <ChevronDown
+                aria-hidden
+                className="size-4 shrink-0 text-cohab-muted group-data-[state=open]:rotate-180"
+              />
+            </Menu.Icon>
+          </>
+        )}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content
+          position="popper"
+          sideOffset={5}
+          collisionPadding={12}
+          align={icon ? 'end' : 'start'}
+          className="z-[120] w-[var(--radix-select-trigger-width)] min-w-52 max-w-[calc(100vw-24px)] max-h-[var(--radix-select-content-available-height)] rounded-2xl border border-cohab-border bg-cohab-card text-cohab-ink shadow-lg overflow-hidden"
+        >
+          <Menu.Viewport className="p-1.5">
+            {options.map((option) => (
+              <Menu.Item
+                key={option.value}
+                value={option.value}
+                className="flex items-center gap-3 rounded-[10px] px-3 py-2 min-h-11 cursor-pointer text-[15px] outline-none data-[highlighted]:bg-cohab-row-tint data-[state=checked]:bg-cohab-tint data-[state=checked]:font-semibold data-[state=checked]:text-cohab-primary"
+              >
+                {option.icon}
+                <Menu.ItemText>{option.label}</Menu.ItemText>
+                <Menu.ItemIndicator className="ml-auto">
+                  <Check aria-hidden size={17} />
+                </Menu.ItemIndicator>
+              </Menu.Item>
+            ))}
+          </Menu.Viewport>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }

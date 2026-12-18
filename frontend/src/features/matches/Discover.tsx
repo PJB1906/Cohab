@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui/select'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin, Sun, X } from 'lucide-react'
@@ -108,18 +109,8 @@ export function Discover({
             <label className="text-xs text-cohab-muted block mt-2">
               Schematic, not to scale. Unmapped areas appear in the list.
             </label>
-            <select
-              aria-label="Choose neighbourhood"
-              className="my-3 bg-cohab-bg rounded-xl w-full h-11 px-3"
-              value={selected}
-              onChange={(e) => setArea(e.target.value)}
-            >
-              {names.map((name, i) => (
-                <option key={name} value={name}>
-                  {i + 1}. {name}
-                </option>
-              ))}
-            </select>
+            <Select label="Choose neighbourhood" className="my-3" value={selected ?? ''} onChange={setArea}
+              options={names.map((name,i)=>({value:name,label:(i+1)+'. '+name}))} />
             {selected && (
               <a
                 className="inline-flex items-center gap-2 text-cohab-primary font-semibold text-sm min-h-11"

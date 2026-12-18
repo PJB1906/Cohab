@@ -4123,3 +4123,18 @@ the same list. The member can still edit the result before sharing it.
 Moderation decisions apply to the version in the queue. A replacement
 ID changes the fingerprint of the encrypted image. A listing edit changes
 the listing timestamp. Stale decisions fail and require a fresh review.
+
+### D-14.32 Room photos, habit comparison and mobile controls
+
+Match cards and details show only photos from the candidate's available
+listing. A missing photo never falls back to a marketing image. The first
+uploaded photo is the cover. A tap opens the uncropped image.
+
+Detail pages show the five lowest habit scores first and expand to the
+full comparison. Both directional scores still come from the saved match.
+This presentation does not change ranking or contact eligibility.
+
+The shared select uses Radix for touch, focus, keyboard navigation and
+viewport positioning. The account menu keeps a separate device theme
+option. Assistance buttons describe their action, and the confirmation
+explains what is shared with the AI service.

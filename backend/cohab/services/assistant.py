@@ -59,7 +59,7 @@ INSTRUCTIONS = {
 def generate(task, facts):
     key = os.getenv("GROQ_API_KEY")
     if not key:
-        raise RuntimeError("Groq is not configured on this server.")
+        raise RuntimeError("Suggestions are unavailable right now.")
     payload = {
         "model": os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b",
         "temperature": 0.2,
@@ -87,4 +87,4 @@ def generate(task, facts):
             return render_agreement(facts, answer)
         return re.sub(r"(?m)^#{1,6} +", "", answer.replace("**", ""))[:1800]
     except (httpx.HTTPError, KeyError, TypeError, IndexError, ValueError, AttributeError) as exc:
-        raise RuntimeError("Groq could not complete this request. Try again later.") from exc
+        raise RuntimeError("We couldn’t generate a suggestion. Try again later.") from exc

@@ -9,12 +9,13 @@ import { tasteApi } from '@/api/v2'
 import { canChatWith } from '@/hooks/useThreads'
 import { AppShell } from '@/components/AppShell'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { ArrowRight, Heart, House, MessageCircle, X } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Check, Heart, House, MessageCircle, X } from 'lucide-react'
 import { FactsGrid } from '@/components/FactsGrid'
-import { Chemistry, type ChemistryRow } from '@/components/Chemistry'
+import type { ChemistryRow } from '@/components/Chemistry'
 import { attributeLabel } from '@/data/attributes'
-import { Reveal } from '@/components/motion/Reveal'
-import { CountUp } from '@/components/motion/CountUp'
+import { ScoreRing } from '@/components/ScoreRing'
+import { Avatar } from '@/components/ui/avatar'
+import { HabitComparison } from './HabitComparison'
 import { SafetyActions } from '@/features/safety/SafetyActions'
 import { FeedbackDialog } from './FeedbackDialog'
 import { RejectConfirmDialog } from './RejectConfirmDialog'
@@ -54,7 +55,7 @@ export function MatchDetail() {
   const interestMutation = useMutation({
     mutationFn: () => matchesApi.expressInterest(matchId!),
     onSuccess: (res) => {
-      if (res.state==='mutual') setCelebrate(true)
+      if (res.state === 'mutual') setCelebrate(true)
       queryClient.setQueryData(['match', matchId], (prev: typeof data) =>
         prev ? { ...prev, state: res.state, you_expressed_interest: true } : prev,
       )
@@ -69,7 +70,9 @@ export function MatchDetail() {
   const confirmMoveInMutation = useMutation({
     mutationFn: () => matchesApi.confirmMoveIn(matchId!),
     onSuccess: (res) => {
-      queryClient.setQueryData(['match', matchId], (prev: typeof data) => (prev ? { ...prev, state: res.state } : prev))
+      queryClient.setQueryData(['match', matchId], (prev: typeof data) =>
+        prev ? { ...prev, state: res.state } : prev,
+      )
       queryClient.invalidateQueries({ queryKey: ['feedback', 'pending'] })
     },
   })
@@ -107,34 +110,47 @@ export function MatchDetail() {
   const alreadyInterested = data.you_expressed_interest
   const canChat = canChatWith(data.state)
   const canConfirmMoveIn = data.state === 'contact_shared'
-  const canReject = ['suggested', 'viewed', 'interested', 'mutual', 'chatting', 'contact_shared'].includes(data.state)
+  const canReject = ['suggested', 'viewed', 'interested', 'mutual', 'chatting', 'contact_shared'].includes(
+    data.state,
+  )
 
   const actionFailed = confirmMoveInMutation.isError || interestMutation.isError
   const captionText = canConfirmMoveIn
     ? "Once you've both moved in, confirm here — we'll check in on how it's going."
     : canChat
-      ? "It's a mutual match — you can both see this conversation."
+      ? 'You both expressed interest.'
       : alreadyInterested && taste
         ? taste.active
           ? `Interest sent. Your list is re-ranked from your ${taste.decisions} decisions.`
           : `Interest sent. Your list learned from this: ${taste.decisions} of ${taste.decisions + taste.needed} decisions.`
-        : "They'll see that you're interested. It becomes mutual only if they are too."
+        : 'Chat opens when you both express interest.'
 
+  const availableDate = data.listing
+    ? new Date(data.listing.available_from + 'T00:00:00').toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : ''
   const firstName = data.candidate_name.split(' ')[0]
-  const chemistryRows: ChemistryRow[] = Object.entries(data.breakdown).map(([attr, cell]) => ({
-    key: attr,
-    label: attributeLabel(attr),
-    you: cell.sim_a,
-    them: cell.sim_b,
-  }))
-    // Strongest shared ground first, the friction at the bottom.
-    .sort((x, y) => Math.min(y.you, y.them) - Math.min(x.you, x.them))
+  const chemistryRows: ChemistryRow[] = Object.entries(data.breakdown)
+    .map(([attr, cell]) => ({
+      key: attr,
+      label: attributeLabel(attr),
+      you: cell.sim_a,
+      them: cell.sim_b,
+    }))
+    .sort((x, y) => Math.min(x.you, x.them) - Math.min(y.you, y.them))
 
   return (
     <AppShell hideBottomNav>
       {/* Mobile header bar */}
       <div className="cohab-desktop:hidden flex-none h-11 px-1 flex items-center justify-between border-b border-cohab-border-soft">
-        <Link to="/matches" aria-label="All matches" className="w-11 h-11 flex items-center justify-center text-cohab-ink text-[22px]">
+        <Link
+          to="/matches"
+          aria-label="All matches"
+          className="w-11 h-11 flex items-center justify-center text-cohab-ink text-[22px]"
+        >
           ←
         </Link>
         <span className="text-[15px] font-semibold text-cohab-ink truncate px-2">{data.candidate_name}</span>
@@ -142,7 +158,10 @@ export function MatchDetail() {
       </div>
 
       <div className="max-w-2xl cohab-desktop:max-w-[1200px] mx-auto px-4 cohab-desktop:px-8 py-4 cohab-desktop:py-7 pb-[calc(172px+env(safe-area-inset-bottom))] cohab-desktop:pb-16">
-        <Link to="/matches" className="hidden cohab-desktop:inline-block text-[13px] font-medium text-cohab-primary mb-[22px]">
+        <Link
+          to="/matches"
+          className="hidden cohab-desktop:inline-block text-[13px] font-medium text-cohab-primary mb-[22px]"
+        >
           ← All matches
         </Link>
 
@@ -155,41 +174,59 @@ export function MatchDetail() {
           </div>
         )}
 
-        {/* Poster header (D-14.23): the person, the number, the decision. */}
-        <section className="relative isolate grain overflow-hidden bg-[#0d0f14] text-white rounded-[24px] p-5 cohab-desktop:p-9 grid cohab-desktop:grid-cols-[minmax(0,1fr)_260px] gap-5 items-end shadow-[var(--shadow-soft)]">
-          <img src="/photos/room-sunlight.webp" alt="" aria-hidden className="kenburns absolute inset-0 -z-20 w-full h-full object-cover" />
-          <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(10_11_15/0.9)_0%,rgb(10_11_15/0.72)_45%,rgb(10_11_15/0.55)_100%),linear-gradient(0deg,rgb(10_11_15/0.5)_0%,rgb(10_11_15/0)_60%)]" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-5">
-              <span className="label text-[10px] bg-white text-cohab-on-sun rounded-full px-2.5 py-1">Verified student</span>
-              {data.candidate_course && <span className="text-[13px] text-white/85">{data.candidate_course}</span>}
-              <SaveToggle matchId={matchId!} className="ml-auto w-11 h-11 bg-cohab-card text-cohab-ink rounded-full" />
+        <section
+          className={
+            'surface rounded-[22px] overflow-hidden grid ' +
+            (data.listing?.photos.length ? 'cohab-desktop:grid-cols-[1.1fr_1fr]' : '')
+          }
+        >
+          {data.listing?.photos.length ? <Gallery key={matchId} hero photos={data.listing.photos} /> : null}
+          <div className="p-5 sm:p-7 cohab-desktop:p-8 min-w-0">
+            <div className="flex gap-3 items-start">
+              <Avatar name={data.candidate_name} src={data.candidate_avatar_url} size={52} className="shrink-0" />
+              <div className="flex-1 min-w-0">
+                <span className="flex items-center gap-1.5 font-medium text-xs text-cohab-muted">
+                  <BadgeCheck className="text-cohab-primary" size={16} aria-hidden />
+                  Verified student
+                </span>
+                <h1 className="text-2xl sm:text-3xl leading-tight font-extrabold mt-1 [overflow-wrap:anywhere]">
+                  {data.candidate_name}
+                </h1>
+                {data.candidate_course && (
+                  <p className="text-sm mt-1 text-cohab-muted break-words">{data.candidate_course}</p>
+                )}
+              </div>
+              <SaveToggle
+                matchId={matchId!}
+                className="size-11 shrink-0 border border-cohab-border bg-cohab-card text-cohab-ink rounded-full"
+              />
             </div>
-            <h1 className="font-extrabold text-white text-[34px] leading-[1.06] cohab-desktop:text-[56px] [overflow-wrap:anywhere]">{data.candidate_name}</h1>
-            {(data.agreements.length > 0 || data.divergence) && (
-              <div className="flex flex-wrap gap-2 mt-6">
-                {data.agreements.map((card) => (
-                  <span key={card.attribute} className="rounded-2xl bg-white/10 text-white text-[13px] font-semibold px-3 py-1.5">
-                    {card.text}
-                  </span>
-                ))}
-                {data.divergence && (
-                  <span className="rounded-2xl bg-[#ff8a7a] text-cohab-on-sun text-[13px] font-bold px-3 py-1.5">
-                    Talk about: {data.divergence.text}
-                  </span>
+            {data.listing && (
+              <div className="mt-5">
+                <p className="font-semibold text-base [overflow-wrap:anywhere]">
+                  {data.listing.room_type === 'private' ? 'Private' : 'Shared'} room in {data.listing.locality}
+                </p>
+                <p className="text-sm mt-1">
+                  ₹{data.listing.rent_per_person.toLocaleString('en-IN')} per month · Available {availableDate}
+                </p>
+                {!data.listing.photos.length && (
+                  <p className="text-sm text-cohab-muted mt-1">No room photos yet.</p>
                 )}
               </div>
             )}
-          </div>
-
-          <div className="cohab-desktop:text-right">
-            <span className="label text-[10px] text-white/80">Original compatibility</span>
-            <CountUp value={pct} className="poster-num block text-[74px] cohab-desktop:text-[100px] text-cohab-sun mt-1" />
-            <span className="label text-[11px] text-cohab-sun">{band} match</span>
-            <p className="text-[12.5px] leading-[1.45] text-white/80 mt-3">
-              They suit you {towards}%. You suit them {from}%. This score was saved when the match was first viewed.
-            </p>
-            <div className="hidden cohab-desktop:flex flex-col gap-2.5 mt-6">
+            <div className="flex gap-4 items-center mt-5 py-5 border-t border-cohab-border-soft">
+              <ScoreRing pct={pct} size={72} stroke={6}>
+                <strong className="text-xl tabular-nums">{pct}%</strong>
+              </ScoreRing>
+              <div>
+                <h2 className="font-bold text-lg">{band} match</h2>
+                <p className="text-sm mt-1">
+                  They suit you {towards}%. You suit them {from}%.
+                </p>
+                <p className="text-xs mt-1 text-cohab-muted">Based on your answers when you first matched.</p>
+              </div>
+            </div>
+            <div className="hidden cohab-desktop:flex flex-col gap-2.5">
               {canConfirmMoveIn && (
                 <button
                   type="button"
@@ -202,17 +239,20 @@ export function MatchDetail() {
                 </button>
               )}
               {canChat ? (
-                <Link to={`/matches/${matchId}/chat`} className={buttonVariants({ variant: 'light', className: 'w-full' })}>
+                <Link to={`/matches/${matchId}/chat`} className={buttonVariants({ className: 'w-full' })}>
                   <MessageCircle className="size-4" aria-hidden />
                   Open chat
-                  <ArrowRight className="size-4 -mr-1 transition-transform duration-200 group-hover/btn:translate-x-1" aria-hidden />
+                  <ArrowRight
+                    className="size-4 -mr-1 transition-transform duration-200 group-hover/btn:translate-x-1"
+                    aria-hidden
+                  />
                 </Link>
               ) : (
                 <button
                   type="button"
                   onClick={() => interestMutation.mutate()}
                   disabled={alreadyInterested || interestMutation.isPending}
-                  className={buttonVariants({ variant: 'light', className: 'w-full' })}
+                  className={buttonVariants({ className: 'w-full' })}
                 >
                   <Heart className={alreadyInterested ? 'size-4 fill-current' : 'size-4'} aria-hidden />
                   {alreadyInterested ? 'Interest sent' : "I'm interested"}
@@ -222,40 +262,48 @@ export function MatchDetail() {
                 <button
                   type="button"
                   onClick={() => setShowReject(true)}
-                  className="cohab-press h-11 rounded-full inline-flex items-center justify-center gap-2 border border-white/30 bg-white/5 backdrop-blur-sm text-white/90 text-[14px] font-semibold transition-colors hover:bg-white/12 hover:border-white/50 cursor-pointer"
+                  className={buttonVariants({ variant: 'secondary' })}
                 >
                   <X className="size-4" aria-hidden />
                   Not for me
                 </button>
               )}
-              {actionFailed && <p role="alert" className="text-sm text-white">Couldn’t save your decision. Please try again.</p>}
-              <p className="text-xs text-white/80 mt-1">{captionText}</p>
+              {actionFailed && (
+                <p role="alert" className="text-sm text-cohab-accent">
+                  Couldn’t save your decision. Please try again.
+                </p>
+              )}
+              <p className="text-xs text-cohab-muted mt-1 text-center">{captionText}</p>
             </div>
           </div>
         </section>
 
-        {celebrate && <div role="status" className="match-celebration p-5 bg-cohab-sun text-cohab-on-sun rounded-2xl mt-4 flex flex-wrap items-center gap-4">
-          <strong>It’s mutual! You and {firstName} can chat now.</strong>
-          <Link className="underline font-bold" to={'/matches/'+matchId+'/chat'}>Say hello</Link>
-        </div>}
-        <div className="mt-4"><Assistant task="summary" mid={matchId}/></div>
+        {celebrate && (
+          <div
+            role="status"
+            className="match-celebration p-5 bg-cohab-sun text-cohab-on-sun rounded-2xl mt-4 flex flex-wrap items-center gap-4"
+          >
+            <strong>It’s mutual! You and {firstName} can chat now.</strong>
+            <Link className="underline font-bold" to={'/matches/' + matchId + '/chat'}>
+              Say hello
+            </Link>
+          </div>
+        )}
         {/* Listing card */}
         {data.listing && (
-          <Reveal className="surface rounded-[28px] p-5 cohab-desktop:p-8 mt-4">
-            <div className="flex items-baseline justify-between mb-1 gap-3">
-              <h2 className="poster text-[36px] cohab-desktop:text-[44px]">Their place</h2>
-              <span className="text-[13px] text-cohab-muted flex-none">{data.listing.locality}</span>
-            </div>
-            <p className="text-[13px] leading-[1.45] text-cohab-muted mb-4 cohab-desktop:mb-[18px]">
-              Rent and dates below are the values used as your hard constraints — not a preference they stated.
-            </p>
-
-            {data.listing.verified && <p className="text-sm font-bold text-cohab-primary mb-2">Listing reviewed</p>}
-            {data.listing.description && <p className="text-base mb-4 whitespace-pre-line break-words">{data.listing.description}</p>}
-            {data.listing.campus_km!=null && <p className="text-sm mb-3">About {data.listing.campus_km} km from campus · reported by the host</p>}
-            <Gallery photos={data.listing.photos}/>
-            <Costs monthly={data.listing.rent_per_person} deposit={data.listing.deposit}/>
-            <div className="h-4"/>
+          <section className="surface rounded-[22px] p-5 cohab-desktop:p-8 mt-4">
+            <h2 className="text-2xl font-bold mb-4">Room details</h2>
+            {data.listing.verified && (
+              <p className="text-sm font-bold text-cohab-primary mb-2">Listing reviewed</p>
+            )}
+            {data.listing.description && (
+              <p className="text-base mb-4 whitespace-pre-line break-words">{data.listing.description}</p>
+            )}
+            {data.listing.campus_km != null && (
+              <p className="text-sm mb-3">About {data.listing.campus_km} km from campus · reported by the host</p>
+            )}
+            <Costs monthly={data.listing.rent_per_person} deposit={data.listing.deposit} />
+            <div className="h-4" />
             <FactsGrid
               columns={2}
               className="cohab-desktop:hidden"
@@ -263,7 +311,7 @@ export function MatchDetail() {
                 { label: 'Rent', value: `₹${data.listing.rent_per_person.toLocaleString('en-IN')}/mo` },
                 { label: 'Deposit', value: `₹${data.listing.deposit.toLocaleString('en-IN')}` },
                 { label: 'Room', value: data.listing.room_type === 'private' ? 'Private' : 'Shared' },
-                { label: 'Available', value: data.listing.available_from },
+                { label: 'Available', value: availableDate },
               ]}
             />
             <FactsGrid
@@ -273,7 +321,7 @@ export function MatchDetail() {
                 { label: 'Rent', value: `₹${data.listing.rent_per_person.toLocaleString('en-IN')}/mo` },
                 { label: 'Deposit', value: `₹${data.listing.deposit.toLocaleString('en-IN')}` },
                 { label: 'Room', value: data.listing.room_type === 'private' ? 'Private' : 'Shared' },
-                { label: 'Available', value: data.listing.available_from },
+                { label: 'Available', value: availableDate },
               ]}
             />
 
@@ -289,34 +337,42 @@ export function MatchDetail() {
                 ))}
               </div>
             )}
-          </Reveal>
+          </section>
         )}
 
-        {/* Chemistry (D-14.23): the same per-attribute scores the ranking is
-            made of, drawn both ways. Nothing here is computed in the browser. */}
-        <Reveal className="surface rounded-[28px] p-5 cohab-desktop:p-8 mt-4">
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
-            <div>
-              <span className="label text-[10px] text-cohab-subtle">Habit by habit</span>
-              <h2 className="poster text-[40px] cohab-desktop:text-[56px] mt-1">Your chemistry</h2>
-            </div>
-            <p className="text-[13.5px] leading-[1.5] text-cohab-muted max-w-[46ch]">
-              Left: how well {firstName} suits you. Right: how well you suit {firstName}. Some habits score differently
-              each way, like guests or smoking.
-            </p>
+        <section className="surface rounded-[22px] p-5 cohab-desktop:p-8 mt-4">
+          <div className="flex justify-between items-center flex-wrap gap-2">
+            <h2 className="text-2xl font-bold">Living together</h2>
+            <Assistant task="summary" mid={matchId} />
           </div>
-          <Chemistry
-            rows={chemistryRows}
-            youLabel={`${firstName} for you`}
-            themLabel={`You for ${firstName}`}
-          />
-          {data.divergence && (
-            <div className="mt-6 bg-cohab-accent-tint rounded-[16px] px-4 py-3.5 flex gap-3 items-start">
-              <span className="label text-[10px] text-cohab-accent mt-[3px] shrink-0">Talk about</span>
-              <p className="text-[14px] leading-[1.5] text-cohab-ink">{data.divergence.text}</p>
+          {(data.agreements.length > 0 || data.divergence) && (
+            <div className="grid gap-5 mt-4 sm:grid-cols-2">
+              {data.agreements.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-2">Where you agree</h3>
+                  <ul className="space-y-2">
+                    {data.agreements.map((card) => (
+                      <li className="flex items-start text-sm gap-2" key={card.attribute}>
+                        <Check size={16} className="shrink-0 text-cohab-good mt-0.5" aria-hidden />
+                        {card.text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {data.divergence && (
+                <div className="bg-cohab-bg rounded-2xl p-4">
+                  <h3 className="font-semibold mb-2 flex items-center gap-2">
+                    <MessageCircle size={16} aria-hidden />
+                    Worth discussing
+                  </h3>
+                  <p className="text-sm">{data.divergence.text}</p>
+                </div>
+              )}
             </div>
           )}
-        </Reveal>
+          <HabitComparison rows={chemistryRows} name={firstName} />
+        </section>
 
         {/* Desktop footer — mockup's separate Report/Block links collapse to the
             shared SafetyActions trigger + modal (out of scope to rewrite here) */}
@@ -330,24 +386,46 @@ export function MatchDetail() {
         <div className="max-w-2xl mx-auto px-3 py-3 flex flex-col gap-2">
           <div className="flex gap-2">
             {canReject && (
-              <Button variant="secondary" className="px-3 text-sm" onClick={() => setShowReject(true)}>Not for me</Button>
+              <Button
+                variant="secondary"
+                className="px-3 text-[13px] sm:text-sm"
+                onClick={() => setShowReject(true)}
+              >
+                Not for me
+              </Button>
             )}
             {canChat ? (
-              <Link to={`/matches/${matchId}/chat`} className={buttonVariants({ className: 'flex-1 px-3 text-sm' })}>
+              <Link
+                to={`/matches/${matchId}/chat`}
+                className={buttonVariants({ className: 'flex-1 px-3 text-[13px] sm:text-sm' })}
+              >
                 <MessageCircle className="size-4" aria-hidden /> Open chat
               </Link>
             ) : (
-              <Button onClick={() => interestMutation.mutate()} disabled={alreadyInterested || interestMutation.isPending} className="flex-1 px-3 text-sm">
+              <Button
+                onClick={() => interestMutation.mutate()}
+                disabled={alreadyInterested || interestMutation.isPending}
+                className="flex-1 px-3 text-[13px] sm:text-sm"
+              >
                 {alreadyInterested ? 'Interest sent' : 'Express interest'}
               </Button>
             )}
           </div>
           {canConfirmMoveIn && (
-            <Button size="sm" variant="secondary" onClick={() => confirmMoveInMutation.mutate()} disabled={confirmMoveInMutation.isPending}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => confirmMoveInMutation.mutate()}
+              disabled={confirmMoveInMutation.isPending}
+            >
               <House className="size-4" aria-hidden /> Confirm move-in
             </Button>
           )}
-          {actionFailed && <p role="alert" className="text-sm text-cohab-accent text-center">Couldn’t save your decision. Please try again.</p>}
+          {actionFailed && (
+            <p role="alert" className="text-sm text-cohab-accent text-center">
+              Couldn’t save your decision. Please try again.
+            </p>
+          )}
           <p className="text-xs leading-snug text-cohab-muted text-center">{captionText}</p>
         </div>
       </div>
@@ -361,7 +439,8 @@ export function MatchDetail() {
         />
       )}
       {showReject && (
-        <RejectConfirmDialog reversible={['suggested','viewed','interested'].includes(data.state)}
+        <RejectConfirmDialog
+          reversible={['suggested', 'viewed', 'interested'].includes(data.state)}
           matchId={matchId!}
           candidateId={data.candidate_id}
           candidateName={data.candidate_name}

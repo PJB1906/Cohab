@@ -18,7 +18,7 @@ export function AuthShell({
   compactTop?: boolean
 }) {
   return (
-    <div className="min-h-screen flex flex-col cohab-desktop:grid cohab-desktop:grid-cols-[minmax(0,1.15fr)_minmax(480px,1fr)]">
+    <div className="min-h-dvh flex flex-col cohab-desktop:grid cohab-desktop:grid-cols-[minmax(0,1.15fr)_minmax(480px,1fr)]">
       <AuthStage />
 
       <div
@@ -28,7 +28,7 @@ export function AuthShell({
       >
         <ThemeToggle
           iconOnly
-          className="self-end w-auto shrink-0 mb-3 cohab-desktop:absolute cohab-desktop:top-8 cohab-desktop:right-8 cohab-desktop:mb-0"
+          className="self-end shrink-0 mb-3 cohab-desktop:absolute cohab-desktop:top-8 cohab-desktop:right-8 cohab-desktop:mb-0"
         />
         <Roofline seed={19} className="absolute inset-x-0 bottom-0 h-[110px] w-full -z-10" />
         {children}
@@ -46,7 +46,7 @@ export function AuthPage() {
   if (mode === 'login') {
     return (
       <AuthShell>
-        <StepTransition step="login">
+        <StepTransition step="login" className="my-auto w-full cohab-desktop:pb-10">
           <LoginForm onSwitchToSignup={() => setParams({ mode: 'signup' }, { replace: true })} onLoggedIn={() => navigate('/matches')} />
         </StepTransition>
       </AuthShell>

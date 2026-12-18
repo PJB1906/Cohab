@@ -116,7 +116,7 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
   )
 
   return (
-    <div className="flex flex-1 flex-col w-full max-w-[440px] mx-auto cohab-desktop:mx-0 cohab-desktop:justify-center cohab-desktop:min-h-[calc(100vh-200px)]">
+    <div className="flex flex-col w-full max-w-[440px] mx-auto">
       <Logo className="mb-6 cohab-desktop:hidden" />
 
       <AnimatePresence mode="wait" initial={false}>

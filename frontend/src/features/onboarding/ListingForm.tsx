@@ -173,7 +173,7 @@ function ListingEditor({ listing }: { listing: ListingOut | null }) {
                   ))}
                 </div>
                 <h2 className="text-xl font-bold mt-6">Photos <span className="text-sm font-normal text-cohab-muted">(optional)</span></h2>
-                <p className="text-sm mt-1 mb-4">Select a tile to add or replace a photo.</p>
+                <p className="text-sm mt-1 mb-4">Show your room to potential roommates. Your first photo appears on your match card. Tap a photo to replace it.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {photoLabels.map((label, i) => (
                     <PhotoUpload key={label} kind="listing" value={draft.photos[i]} placeholder={label}

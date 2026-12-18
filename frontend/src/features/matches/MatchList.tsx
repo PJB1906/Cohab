@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui/select'
 import { Breakdown, Compare, Skeletons, UndoPass } from './DecisionTools'
 import { usePreviews } from './previews'
 import { Discover } from './Discover'
@@ -21,7 +22,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { RevealGroup } from '@/components/motion/RevealGroup'
 import { cn } from '@/lib/utils'
-import { Check, ChevronDown, RotateCcw, SlidersHorizontal, Settings2 } from 'lucide-react'
+import { Check, RotateCcw, SlidersHorizontal, Settings2 } from 'lucide-react'
 
 import type { MatchListItem } from '@/api/types'
 
@@ -384,12 +385,8 @@ export function MatchList() {
               </button>
             )}
             <label className="relative ml-auto min-w-0">
-              <select aria-label="Sort matches" value={sortBy} onChange={e => change({ sortBy: e.target.value as SortKey })}
-                className="appearance-none cursor-pointer max-w-full h-11 pl-3 pr-8 border border-cohab-border rounded-full text-sm font-semibold bg-cohab-card text-cohab-ink">
-                <option value="best">Best match</option>
-                <option value="budget">Lowest rent</option>
-              </select>
-              <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-3.5 size-4" />
+              <Select label="Sort matches" value={sortBy} onChange={value=>change({sortBy:value as SortKey})}
+                className="rounded-full font-semibold" options={[{value:'best',label:'Best match'},{value:'budget',label:'Lowest rent'}]} />
             </label>
           </div>
           {showInsights && data && (

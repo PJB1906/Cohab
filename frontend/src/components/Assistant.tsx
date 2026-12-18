@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { MessageCircleQuestion } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@/api/client'
 import { Button } from './ui/button'
@@ -7,11 +7,17 @@ import { Input } from './ui/input'
 import { Dialog } from './ui/dialog'
 
 const actions = {
-  summary: ['Explain our fit', 'Only saved habit scores are sent.'],
-  coach: ['Suggest questions', 'Only saved habit scores are sent.'],
-  search: ['Ask Cohab', 'Only your search text is sent. Leave out names and contact details.'],
-  agreement: ['Draft house rules', 'Only terms you both selected are sent.'],
-  listing: ['Draft room description', 'Only rent, deposit, room type and amenities are sent.'],
+  summary: ['Explain our fit', 'Only saved habit scores are shared with the AI service.'],
+  coach: ['Suggest questions', 'Only saved habit scores are shared with the AI service.'],
+  search: [
+    'Ask Cohab',
+    'Only your search text is shared with the AI service. Leave out names and contact details.',
+  ],
+  agreement: ['Draft house rules', 'Only terms you both selected are shared with the AI service.'],
+  listing: [
+    'Draft room description',
+    'Only rent, deposit, room type and amenities are shared with the AI service.',
+  ],
 }
 export type SearchResult = { ids: string[]; filters: Record<string, string | number> }
 export function Assistant({
@@ -64,7 +70,7 @@ export function Assistant({
           set(true)
         }}
       >
-        <Sparkles size={16} />
+        <MessageCircleQuestion size={16} />
         {title}
       </button>
       <Dialog open={open} title={title} onClose={() => set(false)} className="cohab-desktop:max-w-lg">
@@ -79,20 +85,22 @@ export function Assistant({
                 value={query}
                 onChange={(e) => enter(e.target.value)}
               />
-              <span className="block text-xs mt-2">
+              <span className="block text-sm font-normal text-cohab-muted mt-2">
                 Try rent, area, room type, diet, noise, bedtime or campus distance. “Near campus” uses 3 km.
               </span>
             </label>
           )}
           {settings.data?.ai ? (
-            <p className="text-sm">This uses Groq AI. {details} Review suggestions before using them.</p>
+            <p className="text-[13px] leading-relaxed text-cohab-muted">
+              {details} Check the suggestions before using them.
+            </p>
           ) : (
             <p className="text-sm" role="status">
               {settings.isLoading
                 ? 'Checking availability…'
                 : settings.isError
                   ? 'Unable to check availability. Try again later.'
-                  : 'Groq is not configured on this server.'}
+                  : 'Suggestions are unavailable right now.'}
             </p>
           )}
           {ai.error && (
@@ -110,7 +118,7 @@ export function Assistant({
               loading={ai.isPending}
               onClick={() => ai.mutate()}
             >
-              {ai.data ? 'Try again' : 'Send to Groq'}
+              {ai.data ? 'Try again' : task === 'search' ? 'Ask' : task === 'summary' ? 'Explain' : title}
             </Button>
             {ai.data?.text && onDraft && (
               <Button

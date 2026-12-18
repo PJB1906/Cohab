@@ -47,7 +47,7 @@ export function AccountMenu({ user }: { user: UserOut }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="cohab-press rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cohab-primary"
+        className="cohab-press inline-grid size-11 place-items-center rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cohab-primary"
         aria-label="Account menu"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -57,7 +57,7 @@ export function AccountMenu({ user }: { user: UserOut }) {
       <div
         role="menu"
         className={cn(
-          'absolute right-0 top-[calc(100%+8px)] w-64 rounded-xl border border-cohab-border bg-cohab-card shadow-lg py-1.5 z-50',
+          'absolute right-0 top-[calc(100%+8px)] w-64 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-90px)] overflow-y-auto rounded-2xl border border-cohab-border bg-cohab-card shadow-lg py-1.5 z-50',
           'origin-top-right transition duration-150 ease-out',
           open ? 'opacity-100 scale-100 pointer-events-auto' : 'invisible opacity-0 scale-95 pointer-events-none',
         )}
@@ -73,24 +73,19 @@ export function AccountMenu({ user }: { user: UserOut }) {
             setOpen(false)
             navigate('/profile')
           }}
-          className="w-full text-left px-4 py-2 text-sm text-cohab-ink hover:bg-cohab-tint transition-colors"
+          className="w-full min-h-11 text-left px-4 py-2 text-sm text-cohab-ink hover:bg-cohab-tint transition-colors"
         >
           Profile
         </button>
-        {/* Appearance sits above Log out so the destructive item stays last
-            (D-13.12). Not a menuitem — it is a segmented control, and the
-            menu stays open while you compare the two themes. */}
-        <div className="px-4 py-2.5 border-t border-cohab-border-soft">
-          <div className="text-[11px] font-medium uppercase tracking-[.06em] text-cohab-subtle mb-1.5">
-            Appearance
-          </div>
+        <div className="border-t border-cohab-border-soft py-1.5">
+          <div className="px-4 pt-2 pb-1 text-xs text-cohab-muted font-medium">Appearance</div>
           <ThemeToggle />
         </div>
         <button
           type="button"
           role="menuitem"
           onClick={handleLogout}
-          className="w-full text-left px-4 py-2 text-sm text-cohab-accent hover:bg-cohab-accent-tint transition-colors border-t border-cohab-border-soft"
+          className="w-full min-h-11 text-left px-4 py-2 text-sm text-cohab-accent hover:bg-cohab-accent-tint transition-colors border-t border-cohab-border-soft"
         >
           Log out
         </button>

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Plus, Check, X } from 'lucide-react'
+import { Images, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Plus, Check, X } from 'lucide-react'
 import { api } from '@/api/client'
 import type { MatchListItem } from '@/api/types'
 import { Dialog } from '@/components/ui/dialog'
@@ -12,62 +12,119 @@ import { scorePercent } from '@/lib/score'
 import { cn } from '@/lib/utils'
 import { money, rent, date, type Preview } from './previews'
 
-export function Gallery({ photos }: { photos: string[] }) {
-  const [index, set] = useState(0)
-  const [open, show] = useState(false)
-  if (!photos.length) return null
-  return (
-    <div className="relative mb-4">
-      <div className="flex gap-2 overflow-x-auto snap-x snap-mandatory rounded-2xl">
-        {photos.map((photo, i) => (
+export function Gallery({ photos, hero = false }: { photos: string[]; hero?: boolean }) {
+  const [index, setIndex] = useState(0)
+  const [open, setOpen] = useState(false)
+  const [broken, setBroken] = useState<string[]>([])
+  const rail = useRef<HTMLDivElement>(null)
+  const available = photos.filter((url) => url && !broken.includes(url))
+  const count = available.length
+  const current = Math.min(index, count - 1)
+  if (!count)
+    return (
+      <p className="flex items-center justify-center p-5 bg-cohab-bg rounded-xl text-sm text-cohab-muted">
+        Room photos unavailable
+      </p>
+    )
+  function move(by: number) {
+    const next = (current + by + count) % count
+    const node = rail.current
+    if (node) node.scrollTo({ left: next * node.clientWidth })
+    setIndex(next)
+  }
+  function controls() {
+    return (
+      count > 1 &&
+      [-1, 1].map((by) => {
+        const Icon = by === -1 ? ChevronLeft : ChevronRight
+        return (
           <button
-            key={i}
-            className="snap-center shrink-0 w-full sm:w-[62%] last:flex-1"
+            type="button"
+            key={by}
+            aria-label={by === -1 ? 'Previous photo' : 'Next photo'}
+            onClick={() => move(by)}
+            className={cn(
+              'absolute top-1/2 -translate-y-1/2 grid place-items-center size-11 rounded-full bg-black/55 text-white hover:bg-black/80',
+              by === -1 ? 'left-2' : 'right-2',
+            )}
+          >
+            <Icon size={21} aria-hidden />
+          </button>
+        )
+      })
+    )
+  }
+  return (
+    <div
+      className={cn(
+        'relative min-w-0 overflow-hidden bg-cohab-bg',
+        hero
+          ? 'w-full h-[clamp(200px,58vw,345px)] min-[1220px]:h-auto min-[1220px]:self-stretch min-[1220px]:min-h-[380px]'
+          : 'rounded-2xl mt-4 h-48',
+      )}
+    >
+      <div
+        className="absolute inset-0 flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory [scrollbar-width:none]"
+        ref={rail}
+        onScroll={(e) => {
+          const node = e.currentTarget
+          if (node.clientWidth) setIndex(Math.round(node.scrollLeft / node.clientWidth))
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault()
+            const by = e.key === 'ArrowLeft' ? -1 : 1
+            move(by)
+            const target = e.currentTarget.children[(current + by + count) % count]
+            if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+          }
+        }}
+      >
+        {available.map((photo, i) => (
+          <button
+            type="button"
+            key={photo + i}
+            tabIndex={current === i ? 0 : -1}
+            className="w-full shrink-0 h-full snap-center snap-always cursor-zoom-in focus-visible:-outline-offset-4"
             onClick={() => {
-              set(i)
-              show(true)
+              setIndex(i)
+              setOpen(true)
             }}
+            aria-label={'Enlarge room photo ' + (i + 1)}
           >
             <img
               src={photo}
-              className="h-48 sm:h-64 w-full object-cover rounded-2xl"
-              alt={'Open room photo ' + (i + 1)}
+              alt=""
+              loading={hero && i === 0 ? 'eager' : 'lazy'}
+              draggable={false}
+              onError={() => setBroken((prev) => [...prev, photo])}
+              className="h-full w-full object-cover"
             />
           </button>
         ))}
       </div>
-      <button
-        className="absolute bottom-3 right-3 rounded-full bg-black/75 text-white text-sm px-4 py-2"
-        onClick={() => {
-          set(0)
-          show(true)
-        }}
+      {controls()}
+      <span
+        aria-live="polite"
+        className="pointer-events-none absolute bottom-3 right-3 flex gap-2 items-center px-3 py-1.5 bg-black/70 text-white rounded-full text-xs font-semibold tabular-nums"
       >
-        View photos · {photos.length}
-      </button>
+        <Images size={15} aria-hidden />
+        {current + 1} / {count}
+      </span>
       <Dialog
         open={open}
-        onClose={() => show(false)}
-        title={'Photo ' + (index + 1) + ' of ' + photos.length}
-        className="cohab-desktop:max-w-3xl"
+        onClose={() => setOpen(false)}
+        title={'Room photo ' + (current + 1) + ' of ' + count}
+        className="cohab-desktop:max-w-4xl"
       >
-        <img
-          src={photos[index]}
-          className="max-h-[60dvh] w-full object-contain rounded-xl"
-          alt={'Room ' + (index + 1)}
-        />
-        {photos.length > 1 && (
-          <div className="flex justify-between mt-3">
-            <Button variant="secondary" onClick={() => set((index + photos.length - 1) % photos.length)}>
-              <ChevronLeft />
-              Back
-            </Button>
-            <Button onClick={() => set((index + 1) % photos.length)}>
-              Next
-              <ChevronRight />
-            </Button>
-          </div>
-        )}
+        <div className="relative">
+          <img
+            src={available[current]}
+            alt={'Room photo ' + (current + 1)}
+            className="w-full max-h-[70dvh] object-contain rounded-xl"
+          />
+          {controls()}
+        </div>
       </Dialog>
     </div>
   )
