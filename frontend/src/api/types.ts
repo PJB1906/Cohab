@@ -8,6 +8,10 @@ export type PetTolerance = 'comfortable' | 'cannot_live_with_pets'
 export type RoomType = 'private' | 'shared'
 
 export interface RegisterRequest {
+  adult_confirmed: boolean
+  terms_accepted: boolean
+  privacy_acknowledged: boolean
+  policy_version: string
   email: string
   password: string
   full_name: string

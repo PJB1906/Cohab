@@ -7,6 +7,8 @@ import logging
 import uuid
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -22,7 +24,7 @@ def _register_verified(
     with caplog.at_level(logging.INFO, logger="cohab.otp"):
         resp = client.post(
             "/auth/register",
-            json={"email": email, "password": PASSWORD, "full_name": name, "gender": "female", "seeker_type": "needs_place"},
+            json={**ACK, "email": email, "password": PASSWORD, "full_name": name, "gender": "female", "seeker_type": "needs_place"},
         )
     user_id = resp.json()["user_id"]
     code = next(r.args[1] for r in caplog.records if r.name == "cohab.otp")

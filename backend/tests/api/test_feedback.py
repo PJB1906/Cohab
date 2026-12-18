@@ -7,6 +7,8 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -32,6 +34,7 @@ def _onboard(
         resp = client.post(
             "/auth/register",
             json={
+                **ACK,
                 "email": email,
                 "password": PASSWORD,
                 "full_name": name,

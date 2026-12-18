@@ -7,6 +7,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,6 +17,7 @@ from cohab.core.config import SESSION_COOKIE_NAME
 from cohab.models import Institution, User, VerificationRecord
 
 REGISTER_PAYLOAD = {
+    **ACK,
     "password": "correct horse battery staple",
     "full_name": "Priya Menon",
     "gender": "female",
@@ -113,11 +116,11 @@ def test_register_converts_concurrent_duplicate_insert_to_email_already_register
 
     email = _email(institution)
     service = AuthService(db_session, ConsoleOTPSender())
-    service.register(email=email, password="x", full_name="A", gender="female", seeker_type="needs_place")
+    service.register(accepted_version=ACK["policy_version"], email=email, password="x", full_name="A", gender="female", seeker_type="needs_place")
 
     monkeypatch.setattr(db_session, "scalar", lambda *a, **kw: None)
     with pytest.raises(EmailAlreadyRegistered):
-        service.register(email=email, password="y", full_name="B", gender="female", seeker_type="needs_place")
+        service.register(accepted_version=ACK["policy_version"], email=email, password="y", full_name="B", gender="female", seeker_type="needs_place")
 
 
 # --- resend-otp --------------------------------------------------------------
@@ -375,3 +378,60 @@ def test_patch_me_cannot_change_identity_or_eligibility_fields(
 
 def test_patch_me_requires_authentication(client: TestClient) -> None:
     assert client.patch("/auth/me", json={"phone_number": "9876543210"}).status_code == 401
+
+
+def test_consumed_otp_cannot_issue_another_session(client, institution, caplog):
+    with caplog.at_level(logging.INFO, logger="cohab.otp"):
+        body = _register(client, institution)
+    request = {"user_id": body["user_id"], "code": _extract_otp(caplog)}
+    assert client.post("/auth/verify", json=request).status_code == 200
+    client.cookies.clear()
+    response = client.post("/auth/verify", json=request)
+    assert response.status_code == 400
+    assert SESSION_COOKIE_NAME not in response.cookies
+
+
+@pytest.mark.parametrize("path,success", [
+    ("/auth/register", 201), ("/auth/resend-otp", 200), ("/auth/password-reset/request", 202),
+])
+def test_delivery_failure_rolls_back_and_allows_immediate_retry(
+    client, db_session, institution, caplog, monkeypatch, path, success
+):
+    from cohab.api import auth
+    from cohab.services.otp import OTPDeliveryFailed
+
+    db_session.commit()  # The institution exists before the failing transaction.
+    email = _email(institution)
+    payload = {"email": email}
+    if path == "/auth/register":
+        payload.update(REGISTER_PAYLOAD)
+    else:
+        body = _register(client, institution)
+        record = db_session.scalar(
+            select(VerificationRecord).where(VerificationRecord.user_id == uuid.UUID(body["user_id"]))
+        )
+        record.otp_expires_at -= timedelta(minutes=1)
+        record.otp_attempts = 2
+        if path.endswith("/request"):
+            record.status = "verified"
+            db_session.get(User, body["user_id"]).verification_status = "verified"
+        db_session.commit()
+        previous = (record.otp_hash, record.otp_expires_at, record.otp_attempts)
+
+    class FailingSender:
+        def send(self, address, code):
+            raise OTPDeliveryFailed(f"private-response {address} {code}")
+
+    caplog.clear()
+    with monkeypatch.context() as patch:
+        patch.setattr(auth, "get_otp_sender", FailingSender)
+        response = client.post(path, json=payload)
+    assert response.status_code == 502
+    assert "try again" in response.json()["detail"]
+    assert all(v not in caplog.text + response.text for v in ("private-response", email))
+    if path == "/auth/register":
+        assert db_session.scalar(select(User).where(User.email == email)) is None
+    else:
+        db_session.refresh(record)
+        assert (record.otp_hash, record.otp_expires_at, record.otp_attempts) == previous
+    assert client.post(path, json=payload).status_code == success

@@ -8,6 +8,20 @@ from cohab.services import otp as otp_module
 from cohab.services.otp import ConsoleOTPSender, OTPDeliveryFailed, ResendOTPSender, SMTPOTPSender, get_otp_sender
 
 
+@pytest.fixture(autouse=True)
+def local_console(monkeypatch):
+    monkeypatch.setattr(otp_module, "ALLOW_CONSOLE_OTP", True)
+
+
+def test_production_does_not_log_codes(monkeypatch, caplog):
+    monkeypatch.setattr(otp_module, "ALLOW_CONSOLE_OTP", False)
+    monkeypatch.setattr(otp_module, "RESEND_API_KEY", None)
+    monkeypatch.setattr(otp_module, "SMTP_HOST", None)
+    with pytest.raises(OTPDeliveryFailed):
+        get_otp_sender().send("unused@example.org", "test-only")
+    assert not caplog.records
+
+
 def test_console_sender_logs_the_code(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level("INFO", logger="cohab.otp"):
         ConsoleOTPSender().send("student@christuniversity.in", "123456")

@@ -16,7 +16,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import StrictBool, BaseModel, EmailStr, Field, model_validator
 
 from cohab.models.feedback import COHABITING_OUTCOMES, REJECTED_OUTCOMES
 from cohab.models.preference import GENDER_PREFERENCES, PET_TOLERANCES, QUESTIONNAIRE_KEYS
@@ -38,6 +38,10 @@ FeedbackOutcome = Literal[REJECTED_OUTCOMES + COHABITING_OUTCOMES]  # type: igno
 # --- auth --------------------------------------------------------------
 
 class RegisterRequest(BaseModel):
+    adult_confirmed: StrictBool = False
+    terms_accepted: StrictBool = False
+    privacy_acknowledged: StrictBool = False
+    policy_version: str = ""
     email: EmailStr
     password: str = Field(min_length=8, max_length=72)  # bcrypt's own input limit
     full_name: str = Field(min_length=1, max_length=200)

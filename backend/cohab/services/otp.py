@@ -1,12 +1,4 @@
-"""OTP delivery behind an interface — same swap-behind-a-protocol pattern as
-`TextSimilarity` (services/matching/text.py). `ConsoleOTPSender` was the only
-implementation through Phase 4-10; `ResendOTPSender` (docs/DECISIONS.md,
-Phase 11 addendum) closes the "documented future swap-in" this module's own
-docstring used to flag, using the Resend transactional-email API since the
-user already holds an account there. `get_otp_sender()` picks between them
-from config so `cohab/api/auth.py`'s call sites don't need to know which is
-active.
-"""
+"""OTP delivery via SMTP, Resend or the local development log."""
 
 from __future__ import annotations
 
@@ -18,7 +10,9 @@ from typing import Protocol, runtime_checkable
 import httpx
 
 from cohab.core.config import (
+    ALLOW_CONSOLE_OTP,
     OTP_SENDER_EMAIL,
+    OTP_TTL_MINUTES,
     RESEND_API_KEY,
     SMTP_HOST,
     SMTP_PASSWORD,
@@ -40,11 +34,13 @@ class ConsoleOTPSender:
     """Log the verification code for local development without a mail provider."""
 
     def send(self, email: str, code: str) -> None:
+        if not ALLOW_CONSOLE_OTP:
+            raise OTPDeliveryFailed("No email provider configured")
         logger.info("OTP for %s: %s", email, code)
 
 
 class OTPDeliveryFailed(Exception):
-    """Raised when the Resend API rejects or fails to deliver the email —
+    """Raised when the email provider rejects or fails to deliver the email —
     kept distinct from `InvalidOTP`/`OTPExpired` etc. (services/auth.py) so
     callers can tell "we couldn't send it" from "the user got it wrong"."""
 
@@ -78,14 +74,14 @@ class ResendOTPSender:
                     "to": [email],
                     "subject": "Your Cohab verification code",
                     "html": f"<p>Your Cohab verification code is <strong>{code}</strong>. "
-                    "It expires in 10 minutes.</p>",
+                    f"It expires in {OTP_TTL_MINUTES} minutes.</p>",
                 },
                 timeout=10.0,
             )
-        except httpx.HTTPError as exc:
-            raise OTPDeliveryFailed(str(exc)) from exc
-        if response.status_code >= 400:
-            raise OTPDeliveryFailed(f"Resend API returned {response.status_code}: {response.text}")
+        except (httpx.HTTPError, ValueError):
+            raise OTPDeliveryFailed("Resend request failed") from None
+        if not response.is_success:
+            raise OTPDeliveryFailed(f"Resend returned HTTP {response.status_code}")
 
 
 class SMTPOTPSender:
@@ -103,7 +99,7 @@ class SMTPOTPSender:
         self._from_email = from_email
 
     def send(self, email: str, code: str) -> None:
-        msg = MIMEText(f"Your Cohab verification code is {code}. It expires in 10 minutes.")
+        msg = MIMEText(f"Your Cohab verification code is {code}. It expires in {OTP_TTL_MINUTES} minutes.")
         msg["Subject"] = "Your Cohab verification code"
         msg["From"] = self._from_email
         msg["To"] = email
@@ -112,18 +108,25 @@ class SMTPOTPSender:
                 server.starttls()
                 server.login(self._user, self._password)
                 server.sendmail(self._from_email, [email], msg.as_string())
-        except (smtplib.SMTPException, OSError) as exc:
-            raise OTPDeliveryFailed(str(exc)) from exc
+        except (smtplib.SMTPException, OSError, ValueError):
+            raise OTPDeliveryFailed("SMTP delivery failed") from None
 
 
 def get_otp_sender() -> OTPSender:
-    """SMTP config set → plain SMTP (works for any recipient, no domain
-    verification). Else `RESEND_API_KEY` set → Resend. Else console log,
-    same as every session before this one."""
+    """Pick one provider. Never retry a failed delivery through another provider."""
     if SMTP_HOST and SMTP_USER and SMTP_PASSWORD:
         return SMTPOTPSender(
             host=SMTP_HOST, port=SMTP_PORT, user=SMTP_USER, password=SMTP_PASSWORD, from_email=OTP_SENDER_EMAIL
         )
     if RESEND_API_KEY:
         return ResendOTPSender(api_key=RESEND_API_KEY, from_email=OTP_SENDER_EMAIL)
-    return ConsoleOTPSender()
+    if ALLOW_CONSOLE_OTP:
+        return ConsoleOTPSender()
+    return UnconfiguredOTPSender()
+
+
+class UnconfiguredOTPSender:
+    """Fail only operations that need mail. Login and verification remain usable."""
+
+    def send(self, email: str, code: str) -> None:
+        raise OTPDeliveryFailed("No email provider configured")

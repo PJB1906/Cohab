@@ -6,6 +6,8 @@ from __future__ import annotations
 import logging
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,6 +15,7 @@ from sqlalchemy.orm import Session
 from cohab.models import Institution, PreferenceProfile, UserAttributeWeight
 
 REGISTER_PAYLOAD = {
+    **ACK,
     "password": "correct horse battery staple",
     "full_name": "Priya Menon",
     "gender": "female",

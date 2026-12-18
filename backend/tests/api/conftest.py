@@ -13,6 +13,8 @@ import uuid
 from typing import Generator
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
@@ -82,6 +84,7 @@ def _force_console_otp(monkeypatch: pytest.MonkeyPatch) -> None:
     time instead of taking it as a FastAPI dependency — so
     `app.dependency_overrides` cannot reach it.
     """
+    monkeypatch.setattr("cohab.services.otp.ALLOW_CONSOLE_OTP", True)
     monkeypatch.setattr(auth_api, "get_otp_sender", ConsoleOTPSender)
 
 
@@ -155,6 +158,7 @@ def moderator_user(
         resp = client.post(
             "/auth/register",
             json={
+                **ACK,
                 "email": email,
                 "password": "correct horse battery staple",
                 "full_name": "Casey Moderator",

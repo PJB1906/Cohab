@@ -22,7 +22,7 @@ COPY --from=frontend /app/frontend/dist /app/frontend/dist
 EXPOSE 8000
 # Structured logs in production: the app writes its own JSON access line per
 # request (with the request ID), so uvicorn's plain-text one is turned off below.
-ENV LOG_FORMAT=json
+ENV LOG_FORMAT=json COHAB_ENV=production
 # Render sets $PORT at runtime; alembic upgrade head is safe to run on every
 # boot (no-ops once already at head), which auto-migrates on every deploy
 # and every free-tier spin-down/wake cycle without a separate step.

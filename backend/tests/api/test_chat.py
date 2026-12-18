@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -38,6 +40,7 @@ def _onboard(
         resp = client.post(
             "/auth/register",
             json={
+                **ACK,
                 "email": email,
                 "password": PASSWORD,
                 "full_name": name,

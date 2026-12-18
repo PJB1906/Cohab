@@ -27,6 +27,7 @@ from cohab.core.config import COOKIE_SECURE, SESSION_COOKIE_NAME, SESSION_TTL_DA
 from cohab.core.security import create_session_token
 from cohab.models import User
 from cohab.services.auth import (
+    POLICY_VERSION,
     AccountNotActive,
     AlreadyVerified,
     AuthService,
@@ -63,9 +64,14 @@ def _set_session_cookie(response: Response, user: User, *, persistent: bool = Tr
 
 @router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
 def register(body: RegisterRequest, db: Session = Depends(get_db)) -> RegisterResponse:
+    if not (body.adult_confirmed and body.terms_accepted and body.privacy_acknowledged):
+        raise HTTPException(422, "Confirm you are 18 or older, accept the terms and acknowledge the privacy notice. Update Cohab if these choices are missing.")
+    if body.policy_version != POLICY_VERSION:
+        raise HTTPException(422, "Refresh or update Cohab to review the current policies.")
     service = AuthService(db, get_otp_sender())
     try:
         user = service.register(
+            accepted_version=body.policy_version,
             email=body.email,
             password=body.password,
             full_name=body.full_name,
@@ -78,8 +84,8 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)) -> RegisterRe
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "email domain is not a registered institution")
     except EmailAlreadyRegistered:
         raise HTTPException(status.HTTP_409_CONFLICT, "this email is already registered")
-    except OTPDeliveryFailed as exc:
-        logger.error("OTP delivery failed: %s", str(exc).replace(body.email, "[email]"))
+    except OTPDeliveryFailed:
+        logger.error("Verification email delivery failed")
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "couldn't send the verification email — try again shortly")
     return RegisterResponse(user_id=user.id)
 
@@ -95,8 +101,8 @@ def resend_otp(body: ResendOTPRequest, db: Session = Depends(get_db)) -> Registe
         raise HTTPException(status.HTTP_409_CONFLICT, "this account is already verified — log in instead")
     except ResendTooSoon as exc:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, f"wait a moment before requesting another code ({exc})")
-    except OTPDeliveryFailed as exc:
-        logger.error("OTP delivery failed: %s", str(exc).replace(body.email, "[email]"))
+    except OTPDeliveryFailed:
+        logger.error("Verification email delivery failed")
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "couldn't send the verification email — try again shortly")
     return RegisterResponse(user_id=user.id)
 
@@ -138,8 +144,8 @@ def password_reset_request(body: PasswordResetRequest, db: Session = Depends(get
         service.request_password_reset(email=body.email)
     except ResendTooSoon as exc:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, f"wait a moment before requesting another code ({exc})")
-    except OTPDeliveryFailed as exc:
-        logger.error("reset code delivery failed: %s", str(exc).replace(body.email, "[email]"))
+    except OTPDeliveryFailed:
+        logger.error("Password reset email delivery failed")
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "couldn't send the email — try again shortly")
     return {"sent": True}
 

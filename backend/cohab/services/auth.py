@@ -25,6 +25,9 @@ from cohab.models import Institution, User, VerificationRecord
 from cohab.services.otp import OTPSender
 
 
+POLICY_VERSION = "review-1"
+
+
 class AuthError(Exception):
     """Base for every auth-flow failure the API layer maps to a 4xx."""
 
@@ -93,9 +96,21 @@ class AuthService:
         self.session = session
         self.otp_sender = otp_sender
 
+    def _deliver_and_commit(self, email: str, code: str) -> None:
+        # Flush constraints before contacting the provider. Failed delivery
+        # must not reserve an email or consume the previous code/cooldown.
+        try:
+            self.session.flush()
+            self.otp_sender.send(email, code)
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            raise
+
     def register(
         self,
         *,
+        accepted_version: str,
         email: str,
         password: str,
         full_name: str,
@@ -104,6 +119,8 @@ class AuthService:
         course: str | None = None,
         phone_number: str | None = None,
     ) -> User:
+        if accepted_version != POLICY_VERSION:
+            raise ValueError("Invalid policy version")
         email = email.strip().lower()
         institution = _resolve_institution(self.session, email)
 
@@ -111,6 +128,9 @@ class AuthService:
             raise EmailAlreadyRegistered(email)
 
         user = User(
+            policy_version=accepted_version,
+            accepted_at=datetime.now(timezone.utc),
+            adult_confirmed=True,
             institution_id=institution.id,
             email=email,
             password_hash=hash_password(password),
@@ -143,13 +163,13 @@ class AuthService:
             otp_attempts=0,
         )
         self.session.add(record)
-        self.session.commit()
-
-        self.otp_sender.send(email, code)
+        self._deliver_and_commit(email, code)
         return user
 
     def verify_otp(self, *, user_id: uuid.UUID, code: str) -> User:
-        user = self.session.get(User, user_id)
+        # Lock the user first in every OTP operation so replacement and
+        # consumption cannot race or take database locks in opposite orders.
+        user = self.session.get(User, user_id, with_for_update=True)
         record = (
             self.session.scalars(
                 select(VerificationRecord).where(VerificationRecord.user_id == user_id)
@@ -161,7 +181,8 @@ class AuthService:
             raise InvalidOTP("no pending verification for this account")
 
         if record.status == "verified":
-            return user  # idempotent: already done
+            # This endpoint issues a session. A consumed code cannot authorize it.
+            raise InvalidOTP()
 
         if record.otp_attempts >= OTP_MAX_ATTEMPTS:
             raise TooManyOTPAttempts()
@@ -193,7 +214,7 @@ class AuthService:
         to a frontend that has no `user_id` of its own to call `verify_otp`
         with (the register()-409 recovery path)."""
         email = email.strip().lower()
-        user = self.session.scalar(select(User).where(User.email == email))
+        user = self.session.scalar(select(User).where(User.email == email).with_for_update())
         if user is None:
             raise UserNotFound(email)
         if user.verification_status != "unverified":
@@ -215,9 +236,7 @@ class AuthService:
         record.otp_hash = hash_otp(code)
         record.otp_expires_at = datetime.now(timezone.utc) + timedelta(minutes=OTP_TTL_MINUTES)
         record.otp_attempts = 0
-        self.session.commit()
-
-        self.otp_sender.send(email, code)
+        self._deliver_and_commit(email, code)
         return user
 
     def request_password_reset(self, *, email: str) -> None:
@@ -227,7 +246,7 @@ class AuthService:
         as sign-up. An unknown email does nothing, silently, so this endpoint
         cannot be used to find out who has an account."""
         email = email.strip().lower()
-        user = self.session.scalar(select(User).where(User.email == email))
+        user = self.session.scalar(select(User).where(User.email == email).with_for_update())
         if user is None or user.account_status != "active":
             return
         record = self.session.scalars(
@@ -246,15 +265,14 @@ class AuthService:
         record.otp_hash = hash_otp(code)
         record.otp_expires_at = datetime.now(timezone.utc) + timedelta(minutes=OTP_TTL_MINUTES)
         record.otp_attempts = 0
-        self.session.commit()
-        self.otp_sender.send(email, code)
+        self._deliver_and_commit(email, code)
 
     def reset_password(self, *, email: str, code: str, new_password: str) -> User:
         """Check the emailed code and set the new password. A correct code
         also proves the inbox, so an account that never finished verifying is
         marked verified here too."""
         email = email.strip().lower()
-        user = self.session.scalar(select(User).where(User.email == email))
+        user = self.session.scalar(select(User).where(User.email == email).with_for_update())
         record = (
             self.session.scalars(select(VerificationRecord).where(VerificationRecord.user_id == user.id)).first()
             if user is not None

@@ -28,15 +28,18 @@ OTP_LENGTH = 6  # proposed — not specified in any document
 OTP_TTL_MINUTES = 10  # proposed — not specified in any document
 OTP_MAX_ATTEMPTS = 5  # proposed — not specified in any document
 
-# Phase 11 addendum: real OTP email delivery via Resend, `services/otp.py`'s
-# `get_otp_sender()`. Unset (the default) keeps the console-log sender every
-# prior session used. `OTP_SENDER_EMAIL` defaults to Resend's own shared
-# sandbox address, not a personal one — deliberately not the developer's
-# email (docs/DECISIONS.md, Phase 11 addendum).
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY")
-OTP_SENDER_EMAIL = os.environ.get("OTP_SENDER_EMAIL", "onboarding@resend.dev")
+OTP_SENDER_EMAIL = os.getenv("OTP_SENDER_EMAIL", "onboarding@resend.dev").strip()
 
-# Plain-SMTP alternative (checked first — see get_otp_sender): no domain
+# Development HTTP uses insecure cookies. Never permit the console in the
+# deployment image or on Render, even with a copied development .env.
+ALLOW_CONSOLE_OTP = (
+    not COOKIE_SECURE
+    and os.getenv("COHAB_ENV", "local").strip().lower() == "local"
+    and not os.getenv("RENDER")
+)
+
+# Plain-SMTP alternative (checked before Resend): no domain
 # verification needed, delivers to any recipient. Point at a throwaway
 # mailbox's app-password SMTP (e.g. smtp.gmail.com:587), not a personal one.
 SMTP_HOST = os.environ.get("SMTP_HOST")

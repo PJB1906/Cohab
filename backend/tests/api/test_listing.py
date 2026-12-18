@@ -6,6 +6,8 @@ from __future__ import annotations
 import logging
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -28,6 +30,7 @@ def _register_and_verify(
 ) -> str:
     email = f"rahul-{seeker_type}@{institution.email_domain}"
     payload = {
+        **ACK,
         "email": email,
         "password": "correct horse battery staple",
         "full_name": "Rahul Iyer",

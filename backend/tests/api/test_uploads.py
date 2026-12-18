@@ -7,6 +7,8 @@ import base64
 import logging
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -27,6 +29,7 @@ def _register_and_login(client: TestClient, institution: Institution, caplog: py
     resp = client.post(
         "/auth/register",
         json={
+                **ACK,
             "email": email,
             "password": PASSWORD,
             "full_name": "Uploader",

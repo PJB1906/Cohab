@@ -6,6 +6,8 @@ from __future__ import annotations
 import logging
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -54,6 +56,7 @@ def _onboard(
         resp = client.post(
             "/auth/register",
             json={
+                **ACK,
                 "email": email,
                 "password": PASSWORD,
                 "full_name": name,
@@ -124,7 +127,7 @@ def test_matches_requires_verification(
     with caplog.at_level(logging.INFO, logger="cohab.otp"):
         client.post(
             "/auth/register",
-            json={"email": email, "password": PASSWORD, "full_name": "X", "gender": "female", "seeker_type": "needs_place"},
+            json={**ACK, "email": email, "password": PASSWORD, "full_name": "X", "gender": "female", "seeker_type": "needs_place"},
         )
     # login doesn't require verification (a user may need to re-enter the
     # flow to finish OTP entry) — this is how an authenticated-but-unverified
@@ -301,6 +304,7 @@ def _onboard_has_place(
         resp = client.post(
             "/auth/register",
             json={
+                **ACK,
                 "email": email,
                 "password": PASSWORD,
                 "full_name": name,

@@ -67,6 +67,12 @@ class User(Base, UUIDPKMixin, CreatedAtMixin, UpdatedAtMixin):
     activity_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     alerts_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     push_token: Mapped[str | None] = mapped_column(deferred=True)
+    # One UTC event covers the age declaration, terms and privacy notice.
+    policy_version: Mapped[str | None]
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    adult_confirmed: Mapped[bool | None]
+    id_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     id_review: Mapped[str | None]
     id_image: Mapped[str | None] = mapped_column(deferred=True)
 

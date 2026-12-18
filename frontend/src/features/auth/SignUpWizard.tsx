@@ -1,3 +1,5 @@
+import { android, site } from '@/android'
+import { version } from '@/features/landing/publicInfo'
 import { SitePhoto } from '@/components/SitePhoto'
 import { useState } from 'react'
 import { authApi } from '@/api/auth'
@@ -39,6 +41,8 @@ export function SignUpWizard({
   const [email, setEmail] = useState('')
   const [gender, setGender] = useState<Gender | ''>('')
   const [phoneNumber, setPhoneNumber] = useState('')
+  const [adult, confirmAge] = useState(false)
+  const [accepted, accept] = useState(false)
   const [password, setPassword] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
 
@@ -50,10 +54,16 @@ export function SignUpWizard({
   async function submitAccount(e: React.FormEvent) {
     e.preventDefault()
     if (!seekerType || !gender) return
+    if (!adult) return setError('Confirm that you are at least 18 to join Cohab.')
+    if (!accepted) return setError('Review the terms and privacy policy before continuing.')
     setBusy(true)
     setError(null)
     try {
       const res = await authApi.register({
+        adult_confirmed: adult,
+        terms_accepted: accepted,
+        privacy_acknowledged: accepted,
+        policy_version: version,
         email,
         password,
         full_name: fullName,
@@ -253,19 +263,26 @@ export function SignUpWizard({
             className="mb-4"
           />
 
-          {error && <p className="text-sm text-cohab-accent mb-2">{error}</p>}
+          <fieldset className="mb-4 text-sm leading-relaxed">
+            <legend className="sr-only">Required confirmations</legend>
+            <label className="flex min-h-11 gap-3 items-start py-2">
+              <input className="mt-0.5 size-5 shrink-0" type="checkbox" required checked={adult}
+                onChange={e => confirmAge(e.target.checked)} />
+              I confirm that I am at least 18 years old.
+            </label>
+            <div className="flex gap-3 items-start py-2">
+              <input id="accept-policies" className="mt-0.5 size-5 shrink-0" type="checkbox" required
+                checked={accepted} onChange={e => accept(e.target.checked)} />
+              <label htmlFor="accept-policies">
+                I agree to Cohab’s <a className="text-cohab-primary underline" href={(android ? site : '') + '/terms'} target="_blank" rel="noopener noreferrer">Terms of Service</a> and acknowledge that I have read the <a className="text-cohab-primary underline" href={(android ? site : '') + '/privacy'} target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+              </label>
+            </div>
+          </fieldset>
+          {error && <p role="alert" className="text-sm text-cohab-accent mb-2">{error}</p>}
 
           <Button type="submit" disabled={busy} className="w-full">
             {busy ? 'Sending code…' : 'Send verification code'}
           </Button>
-          <p className="text-xs leading-[1.5] text-cohab-subtle text-center mt-4">
-            <span className="cohab-desktop:hidden">By continuing you agree to the Terms and Privacy Notice.</span>
-            <span className="hidden cohab-desktop:inline">
-              By continuing you agree to the matching and communication notices. You are 18 or
-              over.
-            </span>
-          </p>
-
           <div className="flex-1 min-h-4 cohab-desktop:hidden" />
           <p className="text-sm text-cohab-muted-mobile text-center pt-3 cohab-desktop:hidden">
             Already have an account?{' '}

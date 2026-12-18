@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 
 import pytest
+
+from . import ACK
 from fastapi.testclient import TestClient
 
 from cohab.core.config import SESSION_COOKIE_NAME
@@ -25,7 +27,7 @@ def _verified_user(client: TestClient, institution: Institution, caplog: pytest.
     with caplog.at_level(logging.INFO, logger="cohab.otp"):
         resp = client.post(
             "/auth/register",
-            json={"email": _email(institution), "password": PASSWORD, "full_name": "Asha Rao",
+            json={**ACK, "email": _email(institution), "password": PASSWORD, "full_name": "Asha Rao",
                   "gender": "female", "seeker_type": "needs_place"},
         )
     assert resp.status_code == 201, resp.text
