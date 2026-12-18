@@ -7,6 +7,12 @@ backend/uploads
 backend/_to_delete
 backend/.env
 frontend/dist
+frontend/android
+*.p12
+*.jks
+*.keystore
+*.apk
+*.dpapi
 .git
 .claude
 .qodo

@@ -240,6 +240,12 @@ async def serve_frontend(request: Request, call_next):
     if path.startswith("/media/") or path in ("/health", "/metrics") or not FRONTEND_DIST.is_dir():
         return await call_next(request)
 
+    if path in ("/.well-known/assetlinks.json", "/android-release.json") and request.method in ("GET", "HEAD"):
+        asset = _dist_file(path)
+        if asset:
+            return FileResponse(asset, media_type="application/json", headers={"Cache-Control": "no-cache"})
+        return Response(status_code=404)
+
     wants_page = request.method in ("GET", "HEAD") and "text/html" in request.headers.get("accept", "")
     if wants_page:
         index = FRONTEND_DIST / "index.html"

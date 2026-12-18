@@ -4,6 +4,20 @@ Cohab helps students find roommates who fit their budget and daily routine. Stud
 
 [Open Cohab](https://cohab-wbf5.onrender.com/) · [Run locally](#run-locally) · [How matching works](#how-matching-works) · [Evaluation](#research-and-evaluation)
 
+## Android
+
+[Download the signed Android APK](https://cohab-wbf5.onrender.com/download) or get it from [GitHub Releases](https://github.com/PJB1906/Cohab/releases). Open the APK on Android, allow installation from your browser when prompted and tap Install. Install future releases over the existing app to keep your settings.
+
+The Capacitor app packages the React interface locally. It needs an internet connection for sign-in, matches, photos and chat. It uses the same HTTPS API and cookie session as the web app, with a separate sign-in on the phone. Unsent text drafts stay on the device and are cleared on sign-out. The optional lock in Profile uses your device credentials or biometrics.
+
+### Building Android releases on Windows
+
+Use Node 22.12+, JDK 21, Android SDK 36 and Build Tools 35.0.0 and 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME`. From `frontend`, run `npm ci`, then `npm run build:android` and `npx cap sync android`. Open `frontend/android` in Android Studio or run `android\gradlew.bat -p android assembleDebug` to test a local build.
+
+For a production release, increment both version fields in `android/app/build.gradle` and run `npm run android:release` under the signing account. The script uses the original PKCS#12 key in `%LOCALAPPDATA%\Cohab\signing` and its Windows DPAPI-protected password. Keep a separate secure backup of the key and its password. The protected password file depends on the original Windows account. Never commit these files or generate a replacement key for an update.
+
+The release script verifies the certificate against the domain association, builds the app, checks its signature and updates `public/android-release.json`. Publish the APK and checksum from `output/android` to a GitHub release tagged `android-vX.Y.Z` before deploying the corresponding website metadata. Android updates are opt-in. The app links and API depend on the production hostname configured in the Android manifest, Capacitor configuration and native client.
+
 ## From a shortlist to a shared home
 
 1. **Create a profile.** Verify an institutional email, set a rent range and move-in date, and answer questions about sleep, guests, chores and shared expenses. Students offering a room can add photos, rent and availability.
@@ -21,7 +35,7 @@ Each stored match records the version of the weights used to score it. Personali
 
 ## Run locally
 
-Use **Python 3.11**, **Node.js 20.19.x or 22.12+**, npm and **PostgreSQL 16**. The included Compose file starts PostgreSQL on port 5432. You can also use an existing PostgreSQL server with a separate development database.
+Use **Python 3.11**, **Node.js 22.12+**, npm and **PostgreSQL 16**. The included Compose file starts PostgreSQL on port 5432. You can also use an existing PostgreSQL server with a separate development database.
 
 ### 1. Prepare the database and backend
 

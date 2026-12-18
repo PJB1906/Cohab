@@ -129,6 +129,13 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
             </Heading>
             <Field
               id="login-email"
+              enterKeyHint="next"
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  document.getElementById('login-password')?.focus()
+                }
+              }}
               label="Institutional email"
               icon={Mail}
               type="email"

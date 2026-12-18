@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { authApi } from '@/api/auth'
+import { android, clearDrafts } from '@/android'
 import { useSetSession } from '@/hooks/useSession'
 import { Avatar } from '@/components/ui/avatar'
 import type { UserOut } from '@/api/types'
@@ -34,8 +35,12 @@ export function AccountMenu({ user }: { user: UserOut }) {
     setOpen(false)
     try {
       await authApi.logout()
+    } catch (error) {
+      if (!android) throw error
     } finally {
+      if (android) await import('@/device').then(m => m.device.clearSession()).catch(() => {})
       queryClient.clear()
+      clearDrafts()
       setSession(null)
       navigate('/login', { replace: true })
     }
@@ -76,6 +81,8 @@ export function AccountMenu({ user }: { user: UserOut }) {
         >
           Profile
         </button>
+        {!android && <button role="menuitem" type="button" className="w-full min-h-11 text-left px-4 py-2 text-sm font-medium hover:bg-cohab-tint"
+          onClick={() => navigate('/download')}>Get the Android app</button>}
         <button
           type="button"
           role="menuitem"

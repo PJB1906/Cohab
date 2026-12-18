@@ -3,7 +3,7 @@
 # (FastAPI serves the built bundle) means one image, one container, one
 # Render web service.
 
-FROM node:20-slim AS frontend
+FROM node:22-slim AS frontend
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci

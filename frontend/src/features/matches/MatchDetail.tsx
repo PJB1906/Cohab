@@ -1,4 +1,5 @@
 import { Gallery, Costs } from './DecisionTools'
+import { android, feedback, site } from '@/android'
 import { Assistant } from '@/components/Assistant'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -55,6 +56,7 @@ export function MatchDetail() {
   const interestMutation = useMutation({
     mutationFn: () => matchesApi.expressInterest(matchId!),
     onSuccess: (res) => {
+      feedback()
       if (res.state === 'mutual') setCelebrate(true)
       queryClient.setQueryData(['match', matchId], (prev: typeof data) =>
         prev ? { ...prev, state: res.state, you_expressed_interest: true } : prev,
@@ -292,7 +294,19 @@ export function MatchDetail() {
         {/* Listing card */}
         {data.listing && (
           <section className="surface rounded-[22px] p-5 cohab-desktop:p-8 mt-4">
-            <h2 className="text-2xl font-bold mb-4">Room details</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 className="text-2xl font-bold">Room details</h2>
+              {android && <button className="text-sm font-semibold text-cohab-primary min-h-11" onClick={async () => {
+                const listing = data.listing!
+                const { Share } = await import('@capacitor/share')
+                await Share.share({
+                  title: 'Room on Cohab',
+                  text: (listing.room_type === 'private' ? 'Private' : 'Shared') + ' room in ' +
+                    listing.locality + ' · ₹' + listing.rent_per_person.toLocaleString('en-IN') + ' per month. Find roommates on Cohab.',
+                  url: site,
+                }).catch(() => {})
+              }}>Share room details</button>}
+            </div>
             {data.listing.verified && (
               <p className="text-sm font-bold text-cohab-primary mb-2">Listing reviewed</p>
             )}

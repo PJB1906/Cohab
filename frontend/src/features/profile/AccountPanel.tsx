@@ -4,6 +4,7 @@ import { authApi } from '@/api/auth'
 import { uploadsApi } from '@/api/uploads'
 import { ApiError } from '@/api/client'
 import { Avatar } from '@/components/ui/avatar'
+import { android, pickPhoto, photoError as describeError } from '@/android'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SESSION_QUERY_KEY } from '@/hooks/useSession'
@@ -78,7 +79,10 @@ export function AccountPanel({ user }: { user: UserOut }) {
     <div className="flex items-start gap-4 pb-5 mb-1 border-b border-cohab-border-soft cohab-desktop:bg-cohab-card cohab-desktop:border cohab-desktop:border-cohab-border cohab-desktop:rounded-[18px] cohab-desktop:p-7 cohab-desktop:mb-5">
       <div className="flex flex-col items-center gap-2 flex-none">
         <Avatar name={user.full_name} src={user.avatar_url} size={60} />
-        <label className="text-[12px] font-medium text-cohab-primary cursor-pointer hover:underline">
+        {android ? <button className="min-h-11 text-xs font-medium text-cohab-primary" disabled={uploading}
+          onClick={() => void pickPhoto().then(onPickPhoto).catch(e => setPhotoError(describeError(e)))}>
+          {uploading ? 'Uploading…' : user.avatar_url ? 'Change' : 'Add photo'}
+        </button> : <label className="text-[12px] font-medium text-cohab-primary cursor-pointer hover:underline">
           {uploading ? 'Uploading…' : user.avatar_url ? 'Change' : 'Add photo'}
           <input
             type="file"
@@ -92,7 +96,7 @@ export function AccountPanel({ user }: { user: UserOut }) {
               e.target.value = ''
             }}
           />
-        </label>
+        </label>}
       </div>
 
       <div className="flex-1 min-w-0">

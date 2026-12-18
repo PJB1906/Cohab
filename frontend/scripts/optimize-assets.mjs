@@ -1,4 +1,4 @@
-import { readFile, readdir, writeFile } from 'node:fs/promises'
+import { readFile, readdir, writeFile, rm } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import sharp from 'sharp'
 
@@ -13,6 +13,14 @@ for (const name of await readdir('public/photos')) {
       .webp({ quality: 78 })
       .toFile('dist/photos/' + name.replace('.webp', '-' + width + '.webp'))
   }
+}
+
+// APKs already compress their own contents.
+if (process.argv.includes('--android')) {
+  // Updates are checked on the server. Don't package stale metadata or a service worker.
+  await rm('dist/android-release.json', {force:true})
+  await rm('dist/sw.js', {force:true})
+  process.exit(0)
 }
 
 // Compress once at build time instead of on every request.

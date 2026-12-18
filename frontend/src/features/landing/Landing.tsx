@@ -1,6 +1,7 @@
 import { SitePhoto } from '@/components/SitePhoto'
 import { Link } from 'react-router-dom'
-import { ArrowDown, MessageCircle, ShieldCheck } from 'lucide-react'
+import { ArrowDown, MessageCircle, ShieldCheck, Smartphone } from 'lucide-react'
+import { android } from '@/android'
 import { ButtonArrow } from '@/components/ui/button'
 import { Chemistry, type ChemistryRow } from '@/components/Chemistry'
 import { Logo } from '@/components/Logo'
@@ -83,6 +84,7 @@ export function Landing({ signedIn }: { signedIn: boolean | undefined }) {
           <a href="#how" className="hover:text-cohab-primary">How it works</a>
           <a href="#safety" className="hover:text-cohab-primary">Safety</a>
           <Link to="/study" className="hover:text-cohab-primary">Research study</Link>
+          {!android && <Link to="/download" className="hover:text-cohab-primary">Android app</Link>}
         </nav>
         <div className="flex-1" />
         {!signedIn && (
@@ -117,6 +119,9 @@ export function Landing({ signedIn }: { signedIn: boolean | undefined }) {
           <p className="flex gap-2 mt-4 text-sm text-cohab-muted items-center">
             <MessageCircle className="size-4 shrink-0" aria-hidden /> Chat opens when you both show interest.
           </p>
+          {!android && <Link to="/download" className="inline-flex gap-2 items-center min-h-11 text-sm font-bold text-cohab-primary lg:hidden">
+            <Smartphone size={16} aria-hidden /> Get Cohab for Android
+          </Link>}
         </div>
         <HeroStack />
       </section>

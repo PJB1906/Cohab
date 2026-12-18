@@ -1,6 +1,6 @@
 import { Roofline } from '@/components/Roofline'
 import { AuthStage } from './AuthStage'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginForm } from './LoginForm'
 import { lazy } from 'react'
 import { StepTransition } from '@/components/motion/StepTransition'
@@ -36,6 +36,8 @@ export function AuthShell({
 
 export function AuthPage() {
   const navigate = useNavigate()
+  const from = useLocation().state?.from
+  const destination = typeof from === 'string' && /^\/(matches|chats|profile|saved)(\/|$)/.test(from) ? from : '/matches'
   // /login?mode=signup opens straight on the signup form (landing CTAs).
   const [params, setParams] = useSearchParams()
   const mode = params.get('mode') === 'signup' ? 'signup' : 'login'
@@ -44,7 +46,7 @@ export function AuthPage() {
     return (
       <AuthShell>
         <StepTransition step="login" className="my-auto w-full cohab-desktop:pb-10">
-          <LoginForm onSwitchToSignup={() => setParams({ mode: 'signup' }, { replace: true })} onLoggedIn={() => navigate('/matches')} />
+          <LoginForm onSwitchToSignup={() => setParams({ mode: 'signup' }, { replace: true })} onLoggedIn={() => navigate(destination, {replace:true})} />
         </StepTransition>
       </AuthShell>
     )

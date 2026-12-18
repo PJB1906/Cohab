@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "in.cohab.student",
+    "sha256_cert_fingerprints": ["29:9E:1E:16:2D:1C:D1:BD:10:66:95:A2:08:86:22:A9:0B:10:6C:87:EF:CA:2E:36:68:6D:6D:9C:C9:5E:4A:B0"]
+  }
+}]

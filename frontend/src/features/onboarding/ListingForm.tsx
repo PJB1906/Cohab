@@ -1,5 +1,6 @@
 import { Assistant } from '@/components/Assistant'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { android } from '@/android'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { OnboardingHeader } from '@/components/OnboardingHeader'
 import { PageTransition } from '@/components/motion/PageTransition'
@@ -51,10 +52,10 @@ export function ListingForm() {
     </>
   )
   if (listing.data === undefined) return <p role="status" className="p-6 text-center">Loading your listing…</p>
-  return <ListingEditor listing={listing.data} />
+  return <ListingEditor key={user?.id} accountId={user?.id} listing={listing.data} />
 }
 
-function ListingEditor({ listing }: { listing: ListingOut | null }) {
+function ListingEditor({ listing, accountId }: { listing: ListingOut | null, accountId?:string }) {
   const navigate = useNavigate()
   const client = useQueryClient()
   const { editing } = useOnboarding()
@@ -70,13 +71,30 @@ function ListingEditor({ listing }: { listing: ListingOut | null }) {
     amenities: listing?.amenities ?? [],
     photos: listing?.photos ?? [],
   }))
-  const [draft, setDraft] = useState(initial)
+  const draftKey = android && accountId ? 'cohab.draft.listing.' + accountId : ''
+  const [draft, setDraft] = useState<typeof initial>(() => {
+    try {
+      const entry = draftKey && localStorage.getItem(draftKey)
+      if (entry) {
+        const parsed = JSON.parse(entry)
+        if (parsed.base === JSON.stringify(initial)) return parsed.draft
+      }
+    } catch { /* Use the server version. */ }
+    return initial
+  })
   const [uploads, setUploads] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const dirty = JSON.stringify(initial) !== JSON.stringify(draft)
   const busy = saving || uploads > 0
+  useEffect(() => {
+    if (!draftKey) return
+    try {
+      if (dirty) localStorage.setItem(draftKey, JSON.stringify({base: JSON.stringify(initial), draft}))
+      else localStorage.removeItem(draftKey)
+    } catch { /* Keep editing in memory. */ }
+  }, [initial, draft, dirty, draftKey])
 
   function update(patch: Partial<typeof draft>) {
     setSaved(false)
@@ -105,6 +123,9 @@ function ListingEditor({ listing }: { listing: ListingOut | null }) {
         photos: draft.photos.filter(Boolean),
       })
       client.setQueryData(['listing'], result)
+      if (draftKey) {
+        try { localStorage.removeItem(draftKey) } catch { /* Storage unavailable. */ }
+      }
       client.invalidateQueries({ queryKey: ['matches'] })
       if (stay) {
         setInitial(draft)
@@ -128,6 +149,8 @@ function ListingEditor({ listing }: { listing: ListingOut | null }) {
           <h1 className="text-[28px] sm:text-[36px] leading-tight font-extrabold">Tell us about the room</h1>
           <p className="mt-2 mb-6 text-[15px]">Share the neighbourhood and costs. Keep your exact address private.</p>
           <form id="listing-form" onSubmit={submit}>
+            {draftKey && dirty && <button type="button" disabled={busy} className="text-sm font-bold text-cohab-primary mb-4 min-h-11"
+              onClick={() => setDraft(initial)}>Discard unsaved changes</button>}
             <fieldset disabled={saving} className="grid lg:grid-cols-2 gap-4 min-w-0">
               <section className="surface rounded-[22px] p-5 sm:p-6 min-w-0">
                 <h2 className="text-xl font-bold mb-5">Location and costs</h2>

@@ -22,6 +22,19 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     return TestClient(main.app)
 
 
+@pytest.mark.parametrize("path", ["/.well-known/assetlinks.json", "/android-release.json"])
+def test_android_metadata_never_serves_the_spa(client: TestClient, tmp_path: Path, path: str) -> None:
+    headers = {"accept": "text/html,*/*"}
+    assert client.get(path, headers=headers).status_code == 404
+    file = tmp_path / path.lstrip("/")
+    file.parent.mkdir(exist_ok=True)
+    file.write_text('{"version": 1}')
+    response = client.get(path, headers=headers)
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {"version": 1}
+    assert response.headers["cache-control"] == "no-cache"
+
+
 def test_api_prefix_is_stripped_onto_the_real_route(client: TestClient) -> None:
     resp = client.get("/api/health")
     assert resp.status_code == 200

@@ -4,6 +4,9 @@ import { OnboardingProvider } from '@/features/onboarding/OnboardingContext'
 import { Landing } from '@/features/landing/Landing'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { useSession } from '@/hooks/useSession'
+import { android } from '@/android'
+
+const Download = android ? null : lazy(() => import('@/features/landing/Download'))
 
 const Campus = lazy(() => import('@/features/campus/Campus').then((m) => ({ default: m.Campus })))
 const AuthPage = lazy(() => import('@/features/auth/AuthPage').then((m) => ({ default: m.AuthPage })))
@@ -93,6 +96,7 @@ export default function App() {
       }
     >
       <Routes>
+        {Download && <Route path="/download" element={<Download />} />}
         <Route
           path="/campus"
           element={

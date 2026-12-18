@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
+import { android } from '@/android'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/client'
 import { Button } from '@/components/ui/button'
@@ -7,6 +8,7 @@ import type { ListingOut } from '@/api/types'
 
 type Settings = { activity: boolean; id_status: string | null; push: boolean; push_key?: string; ai: boolean }
 const key = ['member-settings']
+const DeviceSettings = android ? lazy(() => import('@/AndroidShell').then(m => ({default:m.DeviceSettings}))) : null
 export function MemberSettings() {
   const client = useQueryClient()
   const { data: s, isError } = useQuery({ queryKey: key, queryFn: () => api.get<Settings>('/member/settings') })
@@ -63,6 +65,7 @@ export function MemberSettings() {
   }
   return (
     <div className="space-y-3 text-sm mb-5">
+      {DeviceSettings && <Suspense fallback={null}><DeviceSettings /></Suspense>}
       <label className="flex gap-3 items-center py-2">
         <input
           type="checkbox"
@@ -93,7 +96,7 @@ export function MemberSettings() {
             />
             Show matches when I’ve been active in the last day
           </label>
-          {(s.push || s.push_key) && <>
+          {!android && (s.push || s.push_key) && <>
           <label className="flex gap-3 items-center py-2">
             <input
               type="checkbox"

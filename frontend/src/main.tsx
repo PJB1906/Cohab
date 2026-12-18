@@ -1,4 +1,5 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
+import { android } from './android'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -8,6 +9,7 @@ import { ApiError } from '@/api/client'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { installMagnetic } from '@/lib/magnetic'
 
+const AndroidShell = android ? lazy(() => import('./AndroidShell').then(m => ({ default: m.AndroidShell }))) : null
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -32,6 +34,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <ErrorBoundary>
+          {AndroidShell && <Suspense fallback={null}><AndroidShell /></Suspense>}
           <App />
         </ErrorBoundary>
       </BrowserRouter>
@@ -39,6 +42,6 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (!android && import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => console.warn('Install support unavailable'))
 }

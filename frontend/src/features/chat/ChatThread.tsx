@@ -1,4 +1,5 @@
 import { Attachments } from './Attachments'
+import { android, feedback } from '@/android'
 import { Household } from './Household'
 import { Planning } from './Planning'
 import { cardHeading, icebreakers, type Plan } from './planningTools'
@@ -54,7 +55,17 @@ function Conversation({ matchId }: { matchId: string }) {
   const [reply, replyTo] = useState<ChatMessage>()
   const composer = useRef<HTMLTextAreaElement>(null)
   const [photo, viewPhoto] = useState('')
-  const [draft, setDraft] = useState('')
+  const key = me && android ? 'cohab.draft.chat.' + me.id + '.' + matchId : ''
+  const [draft, setDraft] = useState(() => {
+    try { return key ? localStorage.getItem(key) ?? '' : '' } catch { return '' }
+  })
+  useEffect(() => {
+    if (!key) return
+    try {
+      if (draft) localStorage.setItem(key, draft)
+      else localStorage.removeItem(key)
+    } catch { /* Keep the in-memory draft. */ }
+  }, [draft, key])
   const [warning, setWarning] = useState<{ message: string; body: string } | null>(null)
   const [sendError, setSendError] = useState<string | null>(null)
 
@@ -98,6 +109,7 @@ function Conversation({ matchId }: { matchId: string }) {
       chatApi.send(matchId, opts.body, opts.confirm, reply?.id),
     onSuccess: () => {
       atBottom.current = true
+      feedback()
       setDraft('')
       replyTo(undefined)
       queryClient.invalidateQueries({ queryKey: ['threads'] })

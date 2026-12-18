@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { uploadsApi, type UploadKind } from '@/api/uploads'
 import { ApiError } from '@/api/client'
 import { cn } from '@/lib/utils'
+import { android, pickPhoto, photoError } from '@/android'
 
 /** Dropzone-style upload tile, matching the mockups' `<image-slot>`
  * placeholder aesthetic. Uploads immediately on file select and reports the
@@ -47,7 +48,10 @@ export function PhotoUpload({
     <div className={cn('flex flex-col gap-1.5', className)}>
       <button
         type="button"
-        onClick={() => inputRef.current?.click()}
+        onClick={() => {
+          if (android) void pickPhoto().then(handleFile).catch(e => setError(photoError(e)))
+          else inputRef.current?.click()
+        }}
         aria-busy={busy}
         aria-label={(value ? 'Replace ' : 'Add ') + (kind === 'avatar' ? 'profile' : placeholder.toLowerCase()) + ' photo'}
         disabled={busy}

@@ -12,6 +12,12 @@ dist/
 .vite/
 
 # Environment & secrets
+*.jks
+*.p12
+*.keystore
+*.dpapi
+*.apk
+*.idsig
 .env
 .env.*
 !.env.example

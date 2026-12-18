@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { savedApi } from '@/api/saved'
+import { feedback } from '@/android'
 import { cn } from '@/lib/utils'
 
 export function SaveToggle({ matchId, className }: { matchId: string; className?: string }) {
@@ -17,6 +18,7 @@ export function SaveToggle({ matchId, className }: { matchId: string; className?
       else await savedApi.save(matchId)
     },
     onSuccess: () => {
+      feedback()
       queryClient.invalidateQueries({ queryKey: ['saved'] })
       queryClient.invalidateQueries({ queryKey: ['matches'] })
     },

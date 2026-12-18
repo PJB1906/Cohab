@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSession } from '@/hooks/useSession'
+import { android } from '@/android'
 import { ApiError } from '@/api/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { profileApi } from '@/api/profile'
@@ -82,7 +83,7 @@ function draftFromProfile(p: ProfileOut): OnboardingDraft {
 
 function readStoredDraft(key: string): OnboardingDraft {
   try {
-    const raw = sessionStorage.getItem(key)
+    const raw = (android ? localStorage : sessionStorage).getItem(key)
     if (raw) return { ...EMPTY_DRAFT, ...JSON.parse(raw) }
   } catch {
     // Fall back to in-memory state if storage is unavailable.
@@ -173,7 +174,8 @@ function DraftEditor({ children, profile, accountId }: { children: ReactNode; pr
   useEffect(() => {
     if (editing || draft === EMPTY_DRAFT) return
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify(draft))
+      const storage = android ? localStorage : sessionStorage
+      storage.setItem(storageKey, JSON.stringify(draft))
     } catch {
       // The in-memory draft is still usable.
     }
@@ -183,7 +185,8 @@ function DraftEditor({ children, profile, accountId }: { children: ReactNode; pr
     mutationFn: () => profileApi.put(asRequest(draft, profile)),
     onSuccess: saved => {
       try {
-        sessionStorage.removeItem(storageKey)
+        const storage = android ? localStorage : sessionStorage
+        storage.removeItem(storageKey)
       } catch {
         // No storage available.
       }
