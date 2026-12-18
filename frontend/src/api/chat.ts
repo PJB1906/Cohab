@@ -1,5 +1,5 @@
 import { api, ApiError } from './client'
-import type { ChatMessage, ContactStatus, PiiWarning } from './types'
+import type { ChatMessage, ChatThreadSummary, ContactStatus, PiiWarning } from './types'
 
 /** The PII interrupt (cohab/api/chat.py: 422 `{"detail": "pii_detected",
  * "message": "..."}`) is the one error shape the UI has to act on
@@ -21,6 +21,7 @@ function isPiiWarning(value: unknown): value is PiiWarning {
 }
 
 export const chatApi = {
+  threads: () => api.get<ChatThreadSummary[]>('/chat/threads'),
   list: (matchId: string, since?: string) =>
     api.get<ChatMessage[]>(
       `/chat/${matchId}/messages${since ? `?since=${encodeURIComponent(since)}` : ''}`,
@@ -36,7 +37,8 @@ export const chatApi = {
     }
   },
   /** v2: explicit read receipt. Polling the list no longer marks anything read. */
-  markRead: (matchId: string) => api.post<{ marked: number }>(`/chat/${matchId}/read`),
+  markRead: (matchId: string, upTo: string) =>
+    api.post<{ marked: number }>(`/chat/${matchId}/read`, { up_to: upTo }),
   contactStatus: (matchId: string) => api.get<ContactStatus>(`/chat/${matchId}/contact-status`),
   contactShare: (matchId: string) => api.post<ContactStatus>(`/chat/${matchId}/contact-share`),
   withdrawContactShare: (matchId: string) => api.delete<ContactStatus>(`/chat/${matchId}/contact-share`),

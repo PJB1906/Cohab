@@ -46,6 +46,8 @@ export function RejectConfirmDialog({
       )
       queryClient.invalidateQueries({ queryKey: ['matches'] })
       queryClient.invalidateQueries({ queryKey: ['me', 'taste'] })
+      queryClient.invalidateQueries({ queryKey: ['threads'] })
+      queryClient.invalidateQueries({ queryKey: ['saved'] })
       navigate('/matches')
     },
   })

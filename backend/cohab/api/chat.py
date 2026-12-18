@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from cohab.api.deps import get_db, require_verified_user
 from cohab.api.schemas import ContactStatusOut, MarkReadRequest, MarkReadResponse, MessageOut, SendMessageRequest
 from cohab.models import User
-from cohab.services.chat import ChatMessage, ChatService, PIIDetected, RateLimited, ThreadNotOpen
+from cohab.services.chat import ChatMessage, ChatService, ChatThread, PIIDetected, RateLimited, ThreadNotOpen
 from cohab.services.contact_share import AlreadyMutuallyShared, ChatNotOpenYet, ContactShareService, NoPhoneOnFile
 from cohab.services.match_access import MatchNotFound, NotAParty, PairBlocked
 
@@ -27,6 +27,14 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 
 def _to_message_out(m: ChatMessage) -> MessageOut:
     return MessageOut(id=m.id, sender_id=m.sender_id, body=m.body, created_at=m.created_at, is_read=m.is_read)
+
+
+@router.get("/threads")
+def list_threads(
+    user: User = Depends(require_verified_user),
+    db: Session = Depends(get_db),
+) -> list[ChatThread]:
+    return ChatService(db).list_threads(user)
 
 
 @router.get("/{match_id}/messages", response_model=list[MessageOut])

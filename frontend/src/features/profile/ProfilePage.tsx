@@ -12,9 +12,9 @@ import { ListingPanel } from './ListingPanel'
 import { Eyebrow } from '@/components/Eyebrow'
 import { cn } from '@/lib/utils'
 import {
-  REQUIRED_QUESTIONNAIRE_KEYS,
+  REQUIRED_QUESTIONS,
   OPTIONAL_TIER2_QUESTIONS,
-  WEIGHT_TILES,
+  profilePriorities,
 } from '@/data/questionnaire'
 
 /** Mobile mockup Cohab Prototype.html #sProfile (fourth bottom-nav tab) and
@@ -89,7 +89,7 @@ function DisabledRow({ label }: { label: string }) {
 export function ProfilePage() {
   const { data: user } = useSession()
 
-  const { data: profile } = useQuery({
+  const profileQuery = useQuery({
     queryKey: ['profile'],
     queryFn: async () => {
       try {
@@ -101,7 +101,7 @@ export function ProfilePage() {
     },
   })
 
-  const { data: listing } = useQuery({
+  const listingQuery = useQuery({
     queryKey: ['listing'],
     queryFn: async () => {
       try {
@@ -114,17 +114,29 @@ export function ProfilePage() {
     enabled: user?.seeker_type === 'has_place',
   })
 
-  if (!user) {
+  const profile = profileQuery.data
+  const listing = listingQuery.data
+  if (profileQuery.isError && profile === undefined) {
     return (
       <AppShell>
-        <div className="max-w-md mx-auto px-4 py-10 text-cohab-muted">Loading…</div>
+        <div role="alert" className="max-w-md mx-auto px-4 py-10 text-center">
+          <p>Couldn’t load your profile.</p>
+          <button className="text-cohab-primary font-bold h-11" onClick={() => profileQuery.refetch()}>Try again</button>
+        </div>
+      </AppShell>
+    )
+  }
+  if (!user || profile === undefined) {
+    return (
+      <AppShell>
+        <div role="status" className="max-w-md mx-auto px-4 py-10 text-cohab-muted">Loading your profile…</div>
       </AppShell>
     )
   }
 
   const answers = profile?.questionnaire ?? {}
-  const requiredDone = REQUIRED_QUESTIONNAIRE_KEYS.filter((k) => isFilled(answers[k])).length
-  const requiredTotal = REQUIRED_QUESTIONNAIRE_KEYS.length
+  const requiredDone = REQUIRED_QUESTIONS.filter(q => q.parts.every(part => isFilled(answers[part.key]))).length
+  const requiredTotal = REQUIRED_QUESTIONS.length
   const requiredAllDone = requiredDone === requiredTotal
 
   const optionalDone =
@@ -132,8 +144,10 @@ export function ProfilePage() {
     (isFilled(answers.interests) ? 1 : 0) +
     (isFilled(answers.lifestyle_notes) ? 1 : 0)
 
-  const priorityLabels = (profile?.important_attributes ?? [])
-    .map((id) => WEIGHT_TILES.find((t) => t.id === id)?.title)
+  const priorities = profile?.important_attributes ?? []
+  const choices = profilePriorities(priorities)
+  const priorityLabels = priorities
+    .map((id) => choices.find((t) => t.id === id)?.title)
     .filter((t): t is string => Boolean(t))
 
   const isVerified = user.verification_status === 'verified'
@@ -151,7 +165,7 @@ export function ProfilePage() {
           empty — reported by the user. The right rail shows the hard
           constraints and lifestyle answers already fetched by the `profile`
           query but previously never rendered anywhere on this screen. */}
-      <div className="px-4 py-5 cohab-desktop:max-w-[1800px] cohab-desktop:mx-auto cohab-desktop:px-6 cohab-desktop:py-10 cohab-desktop:grid cohab-desktop:grid-cols-[minmax(0,1fr)_460px] cohab-desktop:gap-6 cohab-desktop:items-start">
+      <div className="px-4 py-5 max-w-3xl mx-auto cohab-desktop:max-w-[1340px] cohab-desktop:px-6 cohab-desktop:py-6 cohab-desktop:grid cohab-desktop:grid-cols-[minmax(0,1fr)_460px] cohab-desktop:gap-6 cohab-desktop:items-start">
         <div className="min-w-0">
         {/* Editable account details + avatar (D-13.9) — replaces the static
             header, which showed the same fields with no way to change any. */}
@@ -165,7 +179,7 @@ export function ProfilePage() {
             <div className="w-5 h-5 rounded-full bg-cohab-fill text-cohab-on-fill text-[11px] font-semibold flex items-center justify-center flex-none">
               &#10003;
             </div>
-            <span className="text-[13.5px] font-medium text-cohab-primary">
+            <span className="text-[13.5px] font-medium text-cohab-primary [overflow-wrap:anywhere]">
               Verified student{user.email ? ` · ${user.email}` : ''}
             </span>
           </div>
@@ -193,13 +207,18 @@ export function ProfilePage() {
           <Row
             to="/onboarding/weights"
             label="What matters most"
-            status={priorityLabels.length > 0 ? priorityLabels.join(' · ') : null}
+            status={priorityLabels.length > 0 ? priorityLabels.join(' · ') : 'Default priorities'}
           />
         </div>
 
         {/* Full listing detail rather than an "Added" row (D-13.9) — the
             `listing` query already ran above, so this costs no extra call. */}
-        {user.seeker_type === 'has_place' && <ListingPanel listing={listing} />}
+        {user.seeker_type === 'has_place' && (
+          listing !== undefined ? <ListingPanel listing={listing} /> :
+          listingQuery.isError ? (
+            <p className="p-4" role="alert">Couldn’t load your listing. <button onClick={() => listingQuery.refetch()} className="text-cohab-primary font-bold h-11">Try again</button></p>
+          ) : <p role="status" className="p-4">Loading your listing…</p>
+        )}
 
         {/* Privacy and safety */}
         <div className="mt-2 cohab-desktop:bg-cohab-card cohab-desktop:border cohab-desktop:border-cohab-border cohab-desktop:rounded-[18px] cohab-desktop:p-7">

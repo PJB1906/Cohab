@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from cohab.core.config import CHAT_RATE_LIMIT_PER_ACCOUNT_PER_MIN
-from cohab.models import Institution, MatchScore, Message, WeightSet
+from cohab.models import Institution, MatchScore, Message, User, UserBlock, WeightSet
 
 PASSWORD = "correct horse battery staple"
 
@@ -105,6 +105,80 @@ def test_messages_403_before_mutual(
     )
     resp = client.get(f"/chat/{match_id}/messages")
     assert resp.status_code == 403
+    client.post(f"/matches/{match_id}/interest")
+    assert client.get("/chat/threads").json() == []
+
+
+def test_inbox_does_not_open_or_read_threads(
+    client: TestClient, db_session: Session, institution: Institution, mutual_pair: tuple[str, str, str]
+) -> None:
+    _, bala_id, match_id = mutual_pair
+    [thread] = client.get("/chat/threads").json()
+    assert thread == {
+        "match_id": match_id,
+        "candidate_id": bala_id,
+        "state": "mutual",
+        "candidate_name": "Bala",
+        "avatar_url": None,
+        "last_message_at": None,
+        "unread_count": 0,
+    }
+    assert db_session.get(MatchScore, match_id).state == "mutual"
+    client.post(f"/chat/{match_id}/messages", json={"body": "Hi!"})
+    assert client.get("/chat/threads").json()[0]["unread_count"] == 0
+    _login(client, f"bala@{institution.email_domain}")
+    [thread] = client.get("/chat/threads").json()
+    assert thread["candidate_name"] == "Asha" and thread["last_message_at"]
+    assert thread["unread_count"] == 1
+    assert client.post(f"/chat/{match_id}/read").json()["marked"] == 1
+    assert client.get("/chat/threads").json()[0]["unread_count"] == 0
+
+
+def test_inbox_includes_threads_outside_ranked_shortlist(
+    client: TestClient, db_session: Session, institution: Institution, mutual_pair: tuple[str, str, str]
+) -> None:
+    asha_id, _, match_id = mutual_pair
+    asha = db_session.get(User, asha_id)
+    pair = db_session.get(MatchScore, match_id)
+    for i in range(11):
+        # No preference profile, so these existing threads cannot be found by ranking.
+        other = User(
+            institution_id=institution.id, full_name=f"Other {i}", email=f"other{i}@{institution.email_domain}",
+            gender="female", seeker_type="needs_place", password_hash="unused", verification_status="verified",
+        )
+        db_session.add(other)
+        db_session.flush()
+        a, b = sorted((asha.id, other.id))
+        db_session.add(MatchScore(
+            user_id_a=a, user_id_b=b, weight_set_id=pair.weight_set_id, state="chatting",
+            score_ab=0.8, score_ba=0.8, combined_score=0.8,
+        ))
+    db_session.commit()
+    client.post(f"/chat/{match_id}/messages", json={"body": "Hello"})
+    threads = client.get("/chat/threads").json()
+    assert len(threads) == 12
+    assert threads[0]["match_id"] == match_id
+
+
+def test_inbox_scope_and_blocks(
+    client: TestClient, db_session: Session, institution: Institution,
+    mutual_pair: tuple[str, str, str], caplog: pytest.LogCaptureFixture,
+) -> None:
+    asha_id, bala_id, match_id = mutual_pair
+    row = db_session.get(MatchScore, match_id)
+    for state in ("chatting", "contact_shared", "cohabiting", "rejected"):
+        row.state = state
+        db_session.commit()
+        assert len(client.get("/chat/threads").json()) == (0 if state == "rejected" else 1)
+    row.state = "chatting"
+    db_session.commit()
+    _onboard(client, institution, caplog, name="Casey", email_local="casey")
+    assert client.get("/chat/threads").json() == []
+    db_session.add(UserBlock(blocker_id=asha_id, blocked_id=bala_id))
+    db_session.commit()
+    for name in ("asha", "bala"):
+        _login(client, f"{name}@{institution.email_domain}")
+        assert client.get("/chat/threads").json() == []
 
 
 def test_first_access_opens_thread(

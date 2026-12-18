@@ -29,6 +29,8 @@ export function BlockedUsers() {
       // The unblocked person becomes eligible again — don't leave a stale
       // match list around either (same lesson as BlockConfirmDialog.tsx).
       queryClient.invalidateQueries({ queryKey: ['matches'] })
+      queryClient.invalidateQueries({ queryKey: ['threads'] })
+      queryClient.invalidateQueries({ queryKey: ['saved'] })
     },
   })
 

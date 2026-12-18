@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { authApi } from '@/api/auth'
 import { useSetSession } from '@/hooks/useSession'
@@ -11,6 +12,7 @@ export function AccountMenu({ user }: { user: UserOut }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const setSession = useSetSession()
 
   useEffect(() => {
@@ -34,6 +36,7 @@ export function AccountMenu({ user }: { user: UserOut }) {
     try {
       await authApi.logout()
     } finally {
+      queryClient.clear()
       setSession(null)
       navigate('/login', { replace: true })
     }
@@ -45,6 +48,7 @@ export function AccountMenu({ user }: { user: UserOut }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="cohab-press rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cohab-primary"
+        aria-label="Account menu"
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -55,7 +59,7 @@ export function AccountMenu({ user }: { user: UserOut }) {
         className={cn(
           'absolute right-0 top-[calc(100%+8px)] w-64 rounded-xl border border-cohab-border bg-cohab-card shadow-lg py-1.5 z-50',
           'origin-top-right transition duration-150 ease-out',
-          open ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-95 pointer-events-none',
+          open ? 'opacity-100 scale-100 pointer-events-auto' : 'invisible opacity-0 scale-95 pointer-events-none',
         )}
       >
         <div className="px-4 py-2.5 border-b border-cohab-border-soft">

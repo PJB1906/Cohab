@@ -1,134 +1,91 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { matchesApi } from '@/api/matches'
+import { ChevronRight, LockKeyhole, Search } from 'lucide-react'
+import { useThreads } from '@/hooks/useThreads'
 import { Avatar } from '@/components/ui/avatar'
-import type { MatchListItem } from '@/api/types'
+import type { ChatThreadSummary } from '@/api/types'
 import { cn } from '@/lib/utils'
 
-/** Screen 9 (PRD §9) left panel / mockup "CHAT" screen: a thread only exists
- * once both sides have expressed interest and the match has actually moved
- * into conversation — `chatting` or `contact_shared` (docs/DECISIONS.md
- * D-4.6/D-6.5). `mutual` hasn't opened a thread yet (that's what
- * MatchDetail's "start chatting" action is for); `cohabiting`/`rejected`
- * are past it. */
-export const CHAT_STATES = new Set(['chatting', 'contact_shared'])
-
-export function threadSummary(item: MatchListItem): string {
-  // No last-message-preview field exists on MatchListItem yet (would need a
-  // new API field backed by the most recent chat message) — falling back to
-  // the same city/budget summary MatchCard already shows, rather than
-  // fabricating a snippet.
-  return `${item.city} · ₹${item.budget_min.toLocaleString('en-IN')}–${item.budget_max.toLocaleString('en-IN')}`
+function lastActivity(iso: string) {
+  const date = new Date(iso)
+  return date.toDateString() === new Date().toDateString()
+    ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : date.toLocaleDateString([], { day: 'numeric', month: 'short' })
 }
 
-export function useThreads() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['matches'],
-    queryFn: () => matchesApi.list(),
-  })
-  return { threads: data?.filter((m) => CHAT_STATES.has(m.state)) ?? [], isLoading, error }
-}
-
-export function ThreadRow({
-  item,
-  variant,
-  active = false,
-}: {
-  item: MatchListItem
-  variant: 'desktop' | 'mobile'
-  active?: boolean
-}) {
-  if (variant === 'desktop') {
-    return (
-      <Link
-        to={`/matches/${item.match_id}/chat`}
-        aria-current={active ? 'page' : undefined}
-        className={cn(
-          'flex items-center gap-3 w-full box-border border-l-[3px] border-b border-cohab-border-soft px-[18px] py-3.5 text-left transition-colors',
-          active
-            ? 'border-l-cohab-primary bg-cohab-tint'
-            : 'border-l-transparent bg-cohab-card hover:bg-cohab-tint',
-        )}
-      >
-        <Avatar name={item.candidate_name} src={item.avatar_url} size={38} />
-        <div className="flex-1 min-w-0 text-left">
-          <span
-            className={cn(
-              'block text-[14px] truncate',
-              active ? 'font-semibold text-cohab-primary' : 'font-semibold text-cohab-ink',
-            )}
-          >
-            {item.candidate_name}
-          </span>
-          <p className="text-[12.5px] text-cohab-muted mt-1 truncate">{threadSummary(item)}</p>
-        </div>
-      </Link>
-    )
-  }
-
+function ThreadRow({ item, active }: { item: ChatThreadSummary; active: boolean }) {
+  const count = item.unread_count
   return (
     <Link
       to={`/matches/${item.match_id}/chat`}
-      data-reveal-item=""
-      className="block cohab-lift bg-cohab-card border border-cohab-border-soft rounded-2xl p-[15px] no-underline"
+      aria-current={active ? 'page' : undefined}
+      className={cn('flex items-center gap-3 rounded-2xl px-3 py-3.5 transition-colors',
+        active ? 'bg-cohab-tint' : 'hover:bg-cohab-row-tint')}
     >
-      <div className="flex gap-3 items-center">
-        <Avatar name={item.candidate_name} src={item.avatar_url} size={44} />
-        <div className="flex-1 min-w-0">
-          <div className="text-[16px] font-semibold text-cohab-ink truncate">{item.candidate_name}</div>
-          <div className="text-[12.5px] text-cohab-muted-mobile mt-0.5 truncate">{threadSummary(item)}</div>
-        </div>
+      <Avatar name={item.candidate_name} src={item.avatar_url} size={46} />
+      <div className="flex-1 min-w-0">
+        <h3 className="text-[16px] font-bold truncate">{item.candidate_name}</h3>
+        <p className={cn('mt-0.5 text-[13px]', count || !item.last_message_at ? 'font-semibold text-cohab-primary' : 'text-cohab-muted')}>
+          {count ? `${count} unread ${count === 1 ? 'message' : 'messages'}` :
+            item.last_message_at ? <>Last message · <time dateTime={item.last_message_at}>{lastActivity(item.last_message_at)}</time></> :
+              'Mutual match · Say hello'}
+        </p>
       </div>
+      {count > 0 ? <span aria-hidden className="size-2.5 rounded-full bg-cohab-primary mr-1" /> :
+        <ChevronRight aria-hidden className="size-4 text-cohab-subtle" />}
     </Link>
   )
 }
 
-/** The desktop left rail, shared by `/chats` (nothing selected) and
- * `/matches/:matchId/chat` (that thread highlighted). Extracted from
- * ChatList so the open conversation can show the other people's names
- * beside it, the way WhatsApp Web does — previously the thread route
- * rendered the conversation alone and you had to go back to `/chats` to
- * see who else you were talking to. */
-export function ThreadRail({ activeMatchId }: { activeMatchId?: string }) {
-  const { threads, isLoading, error } = useThreads()
+function ThreadRail({ activeMatchId }: { activeMatchId?: string }) {
+  const { data, isLoading, error, refetch } = useThreads()
+  const [search, setSearch] = useState('')
+  const threads = data?.filter(t => t.candidate_name.toLowerCase().includes(search.trim().toLowerCase())) ?? []
 
   return (
-    // `hidden cohab-desktop:flex` lives here rather than on a wrapper: as a
-    // direct grid child the rail stretches to the row height, which is what
-    // keeps its right border running the full height of the card.
-    <div className="hidden cohab-desktop:flex border-r border-cohab-border flex-col min-h-0">
-      <div className="px-5 pt-[18px] pb-3.5 border-b border-cohab-border">
-        <h2 className="text-[17px] font-semibold text-cohab-ink m-0 mb-2">Chats</h2>
-        <p className="text-[12px] text-cohab-subtle m-0">
-          Threads open only after both of you express interest.
-        </p>
-      </div>
-      <div className="overflow-auto flex-1">
-        {isLoading && <p className="text-[13px] text-cohab-muted px-[18px] py-4">Loading…</p>}
-        {error && (
-          <p className="text-[13px] text-cohab-accent px-[18px] py-4">
-            Couldn't load your chats. Try again shortly.
-          </p>
+    <section aria-label="Conversations" className={cn(
+      'flex-col min-h-0 min-w-0 cohab-desktop:border-r border-cohab-border',
+      activeMatchId ? 'hidden cohab-desktop:flex' : 'flex',
+    )}>
+      <div className="p-5 border-b border-cohab-border-soft">
+        <h1 className="font-extrabold text-[29px] tracking-tight">Chats</h1>
+        <p className="text-sm mt-1">You can message anyone who matches back.</p>
+        {Boolean(data?.length) && (
+          <label className="mt-4 flex items-center gap-2 px-3 h-11 rounded-xl bg-cohab-bg focus-within:ring-2 focus-within:ring-cohab-primary">
+            <Search aria-hidden className="size-4 shrink-0" />
+            <input type="search" aria-label="Search chats" placeholder="Search by name" className="outline-none min-w-0 flex-1 text-base text-cohab-ink placeholder:text-cohab-subtle" value={search} onChange={e => setSearch(e.target.value)} />
+          </label>
         )}
-        {!isLoading && threads.length === 0 && (
-          <p className="text-[13px] text-cohab-muted px-[18px] py-4">
-            No open threads yet — chat unlocks once a match expresses interest back.
-          </p>
-        )}
-        {threads.map((item) => (
-          <ThreadRow
-            key={item.match_id}
-            item={item}
-            variant="desktop"
-            active={item.match_id === activeMatchId}
-          />
-        ))}
       </div>
-      <div className="border-t border-cohab-border px-5 py-3.5">
-        <p className="text-[12px] text-cohab-subtle leading-relaxed m-0">
-          Messages are stored encrypted but readable by moderators when a report is filed. They are not
-          end-to-end encrypted.
-        </p>
+      <div className="cohab-desktop:overflow-y-auto flex-1 p-2">
+        {isLoading && <p role="status" className="p-4 text-sm">Loading chats…</p>}
+        {error && <p role="alert" className="p-4 text-sm">Couldn’t refresh chats. <button className="font-bold text-cohab-primary" onClick={() => refetch()}>Try again</button></p>}
+        {!error && data?.length === 0 && (
+          <div className="py-10 px-4 text-center">
+            <h2 className="text-lg font-bold">No chats yet</h2>
+            <p className="my-3 text-sm">Show interest in someone. When they say yes too, you’ll see them here.</p>
+            <Link className="inline-flex rounded-full bg-cohab-fill text-cohab-on-fill font-bold text-sm px-5 py-3" to="/matches">Browse matches</Link>
+          </div>
+        )}
+        {Boolean(data?.length) && !threads.length && <p role="status" className="p-4 text-sm">No names match your search.</p>}
+        {threads.map(item => <ThreadRow key={item.match_id} item={item} active={item.match_id === activeMatchId} />)}
+      </div>
+      <p className="flex gap-2 p-5 border-t border-cohab-border-soft text-xs leading-relaxed text-cohab-muted">
+        <LockKeyhole aria-hidden className="size-4 shrink-0" />
+        Messages are encrypted in storage. Moderators can review reported chats. There’s no end-to-end encryption.
+      </p>
+    </section>
+  )
+}
+
+export function Inbox({ matchId, children }: { matchId?: string; children: React.ReactNode }) {
+  return (
+    <div className={cn('mx-auto max-w-2xl cohab-desktop:max-w-[1440px] cohab-desktop:p-6',
+      !matchId && 'p-3 sm:p-6')}>
+      <div className={cn('bg-cohab-card cohab-desktop:grid cohab-desktop:grid-cols-[360px_minmax(0,1fr)] cohab-desktop:grid-rows-[minmax(0,1fr)] cohab-desktop:h-[calc(100dvh-109px)] cohab-desktop:rounded-3xl cohab-desktop:border border-cohab-border overflow-hidden',
+        matchId ? 'h-dvh' : 'rounded-3xl border')}>
+        <ThreadRail activeMatchId={matchId} />
+        {children}
       </div>
     </div>
   )

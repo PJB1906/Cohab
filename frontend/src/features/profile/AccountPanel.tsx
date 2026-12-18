@@ -156,7 +156,7 @@ export function AccountPanel({ user }: { user: UserOut }) {
         ) : (
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-xl font-semibold text-cohab-ink truncate">{user.full_name}</div>
+              <div className="text-lg sm:text-xl font-bold text-cohab-ink [overflow-wrap:anywhere]">{user.full_name}</div>
               <div className="text-[13px] text-cohab-muted mt-1 leading-[1.45]">
                 {user.course ? (
                   <>

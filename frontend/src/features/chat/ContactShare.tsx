@@ -44,6 +44,8 @@ export function ContactShare() {
     mutationFn: () => chatApi.contactShare(matchId!),
     onSuccess: (updated) => {
       queryClient.setQueryData(['chat', matchId, 'contact-status'], updated)
+      queryClient.invalidateQueries({ queryKey: ['threads'] })
+      queryClient.invalidateQueries({ queryKey: ['match', matchId] })
     },
   })
 
@@ -51,6 +53,8 @@ export function ContactShare() {
     mutationFn: () => chatApi.withdrawContactShare(matchId!),
     onSuccess: (updated) => {
       queryClient.setQueryData(['chat', matchId, 'contact-status'], updated)
+      queryClient.invalidateQueries({ queryKey: ['threads'] })
+      queryClient.invalidateQueries({ queryKey: ['match', matchId] })
     },
   })
 
@@ -132,12 +136,13 @@ export function ContactShare() {
         : 'Neither of you has agreed yet.'
 
   return (
-    <AppShell>
+    <AppShell hideBottomNav>
       {/* Mobile */}
-      <div className="cohab-desktop:hidden pb-28">
+      <div className="cohab-desktop:hidden max-w-2xl mx-auto pb-28">
         <div className="flex items-center gap-1 px-2 py-1.5 border-b border-cohab-border-soft bg-cohab-card">
           <Link
             to={`/matches/${matchId}/chat`}
+            aria-label="Back to chat"
             className="w-11 h-11 flex items-center justify-center text-cohab-ink text-[22px]"
           >
             ←
@@ -172,10 +177,11 @@ export function ContactShare() {
             <button
               type="button"
               onClick={toggleConsent}
-              disabled={shareMutation.isPending || withdrawMutation.isPending}
+              aria-pressed={youConsented}
+              disabled={bothShared || shareMutation.isPending || withdrawMutation.isPending}
               className="flex items-center gap-3 px-[15px] py-3.5 w-full bg-cohab-card border-none cursor-pointer text-left disabled:opacity-60"
             >
-              <div className="w-[38px] h-[38px] rounded-full bg-cohab-bg flex-none" />
+              <span aria-hidden className="grid place-items-center size-[38px] rounded-full bg-cohab-tint text-cohab-primary text-xs font-bold flex-none">Me</span>
               <div className="flex-1">
                 <div className="text-[14.5px] font-semibold text-cohab-ink">You</div>
                 <div className="text-[12.5px] text-cohab-muted-mobile mt-[3px]">
@@ -232,7 +238,7 @@ export function ContactShare() {
           </div>
         </div>
 
-        <div className="fixed bottom-0 inset-x-0 px-5 pt-3 pb-2 border-t border-cohab-border-soft bg-cohab-card">
+        <div className="fixed bottom-0 inset-x-0 px-5 pt-3 pb-[calc(8px+env(safe-area-inset-bottom))] border-t border-cohab-border-soft bg-cohab-card">
           <Link
             to={`/matches/${matchId}/chat`}
             className="block h-12 rounded-full border border-cohab-border text-cohab-ink text-[15px] font-semibold text-center leading-[46px] bg-cohab-card"

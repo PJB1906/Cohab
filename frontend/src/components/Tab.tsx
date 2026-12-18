@@ -15,6 +15,7 @@ export function Tab({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={selected}
       className={cn(
         // rounded-[10px], not `rounded` (4px): at 4px these read as square
         // boxes rather than the mockup's soft pills, and they sit beside

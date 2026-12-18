@@ -1,59 +1,19 @@
 import { AppShell } from '@/components/AppShell'
-import { RevealGroup } from '@/components/motion/RevealGroup'
-import { ThreadRail, ThreadRow, useThreads } from '@/features/chat/ThreadList'
-import { cn } from '@/lib/utils'
-import { PageBanner } from '@/components/PageBanner'
-import { EmptyState } from '@/components/EmptyState'
 import { Illustration } from '@/components/Illustration'
+import { useThreads } from '@/hooks/useThreads'
+import { Inbox } from './ThreadList'
 
-/** Chat thread list — the desktop mockup's screen 9 left panel
- * (`grid-template-columns:320px 1fr`). Mounted at `/chats` (`AppShell`'s
- * "Chat" nav link and `BottomNav`'s "Chats" tab both point here).
- *
- * The rail itself now lives in ThreadList.tsx, because `ChatThread` renders
- * the same rail beside an open conversation (D-13.15). This screen is the
- * nothing-selected state of that two-pane layout.
- */
 export function ChatList() {
-  const { threads, isLoading, error } = useThreads()
-
+  const { data } = useThreads()
   return (
     <AppShell>
-      {/* Desktop */}
-      <div className="hidden cohab-desktop:block max-w-[1800px] mx-auto px-6 py-6">
-        <div
-          className="grid grid-cols-[320px_1fr] surface rounded-[26px] overflow-hidden"
-          style={{ height: 'calc(100vh - 170px)', minHeight: 560 }}
-        >
-          <ThreadRail />
-          <div className="flex flex-col items-center justify-center gap-3 text-center px-8 bg-cohab-row-tint">
-            <Illustration name="breakfast" className="w-[300px] h-[220px] mb-2" />
-            <h2 className="poster text-[56px]">Pick a conversation</h2>
-            <p className="text-[14px] text-cohab-muted max-w-[40ch]">Chat opens once you both say yes. Choose a thread on the left to read it.</p>
-          </div>
+      <Inbox>
+        <div className="hidden cohab-desktop:flex flex-col items-center justify-center gap-4 text-center px-8 bg-cohab-row-tint">
+          <Illustration name="breakfast" className="w-[280px] h-[210px]" />
+          <h2 className="text-[32px] font-extrabold tracking-tight">{data?.length ? 'Choose a conversation' : 'Start with a match'}</h2>
+          <p className="text-base max-w-[41ch]">Talk about rent, routines and move-in dates here before deciding whether to share your number.</p>
         </div>
-      </div>
-
-      {/* Mobile */}
-      <div className="cohab-desktop:hidden max-w-2xl mx-auto px-4 py-7">
-        <PageBanner photo="/photos/friends-couch.webp" title="Chats" size="sm" className="mb-5">
-          <p className="text-[13px] leading-[1.4] text-white/85">Threads open only after both of you say yes.</p>
-        </PageBanner>
-
-        {isLoading && <p className="text-cohab-muted">Loading…</p>}
-        {error && <p className="text-cohab-accent">Couldn't load your chats. Try again shortly.</p>}
-        {!isLoading && threads.length === 0 && (
-          <EmptyState art="chat" title="No chats yet">
-            Chat unlocks once a match says yes back. Express interest on a few people to get started.
-          </EmptyState>
-        )}
-
-        <RevealGroup className={cn('flex flex-col gap-3')} runKey={threads.length}>
-          {threads.map((item) => (
-            <ThreadRow key={item.match_id} item={item} variant="mobile" />
-          ))}
-        </RevealGroup>
-      </div>
+      </Inbox>
     </AppShell>
   )
 }

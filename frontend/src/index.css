@@ -49,7 +49,7 @@
   --color-cohab-ink: #0d0f14;
   --color-cohab-muted: #464b57;
   --color-cohab-subtle: #6b707d;
-  --color-cohab-placeholder: #a0a4ae;
+  --color-cohab-placeholder: #656b77;
   --color-cohab-tint: #eef1ff;
   --color-cohab-row-tint: #f8f9fb;
   --color-cohab-muted-mobile: #464b57;
@@ -107,7 +107,7 @@
   --color-cohab-ink: #f3f3f5;
   --color-cohab-muted: #b5b7bf;
   --color-cohab-subtle: #858893;
-  --color-cohab-placeholder: #5c5f69;
+  --color-cohab-placeholder: #9497a4;
   --color-cohab-tint: #1a1d2c;
   --color-cohab-row-tint: #0f0f12;
   --color-cohab-muted-mobile: #b5b7bf;
@@ -269,11 +269,6 @@ textarea::placeholder {
 
 }
 
-@media (min-width: 1220px) {
-  body {
-    zoom: 1.1;
-  }
-}
 
 /* ---------------------------------------------------------------------------
    Motion layer (docs/DECISIONS.md D-12). Everything below is additive: no

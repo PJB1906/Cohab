@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Eyebrow } from '@/components/Eyebrow'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import type { ListingOut } from '@/api/types'
 
 function formatDate(iso: string): string {
@@ -62,12 +62,10 @@ export function ListingPanel({ listing }: { listing: ListingOut | null | undefin
       ) : (
         <div className="flex items-center justify-between gap-3 border border-dashed border-cohab-border rounded-xl px-4 py-3.5 mb-4">
           <p className="text-[12.5px] leading-[1.45] text-cohab-subtle">
-            No photos yet. Listings with photos get looked at far more often.
+            Add photos to show your room and shared spaces.
           </p>
-          <Link to="/onboarding/listing" className="flex-none">
-            <Button size="sm" variant="secondary">
-              Add photos
-            </Button>
+          <Link to="/onboarding/listing" className={buttonVariants({ size: 'sm', variant: 'secondary', className: 'flex-none' })}>
+            Add photos
           </Link>
         </div>
       )}

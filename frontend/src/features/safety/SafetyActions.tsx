@@ -1,3 +1,4 @@
+import { Ellipsis } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ReportDialog } from './ReportDialog'
@@ -6,7 +7,7 @@ import { BlockConfirmDialog } from './BlockConfirmDialog'
 /** Small "Report or block" trigger + the two dialogs it opens. Shared by
  * match detail and chat, so a user always has a safety exit on any screen
  * where they're looking at, or talking to, a specific other person. */
-export function SafetyActions({ userId, userName }: { userId: string; userName: string }) {
+export function SafetyActions({ userId, userName, compact = false }: { userId: string; userName: string; compact?: boolean }) {
   const [open, setOpen] = useState<'menu' | 'report' | 'block' | null>(null)
 
   return (
@@ -14,9 +15,10 @@ export function SafetyActions({ userId, userName }: { userId: string; userName: 
       <button
         type="button"
         onClick={() => setOpen('menu')}
-        className="text-[12.5px] text-cohab-subtle underline underline-offset-2 cursor-pointer flex-none"
+        aria-label="Report or block"
+        className={compact ? 'size-11 grid place-items-center shrink-0 hover:bg-cohab-tint rounded-full' : 'text-sm text-cohab-muted underline underline-offset-2 cursor-pointer flex-none'}
       >
-        Report or block
+        {compact ? <Ellipsis aria-hidden className="size-5" /> : 'Report or block'}
       </button>
 
       {open === 'menu' && (

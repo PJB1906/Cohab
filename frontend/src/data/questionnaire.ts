@@ -413,6 +413,20 @@ export const WEIGHT_TILES: WeightTileDef[] = [
   { id: 'sociability', title: 'Sociability', sub: 'Flatmate or friend' },
 ]
 
+// Additional priorities can be present on existing profiles. Keep them
+// editable without changing the study's fixed set of choices.
+const additionalPriorities: WeightTileDef[] = [
+  { id: 'daytime_presence', title: 'Weekday routine', sub: 'How often you’re home during the day' },
+  { id: 'home_orientation', title: 'Time at home', sub: 'Staying in or going out' },
+  { id: 'interests', title: 'Shared interests', sub: 'Hobbies you have in common' },
+  { id: 'lifestyle_notes', title: 'Lifestyle notes', sub: 'Similarities between your notes' },
+  { id: 'budget_proximity', title: 'Budget', sub: 'How closely your budgets match' },
+]
+
+export function profilePriorities(saved: string[]) {
+  return [...WEIGHT_TILES, ...additionalPriorities.filter(t => saved.includes(t.id))]
+}
+
 export const REQUIRED_QUESTIONNAIRE_KEYS: string[] = REQUIRED_QUESTIONS.flatMap((q) =>
   q.parts.map((p) => p.key),
 )

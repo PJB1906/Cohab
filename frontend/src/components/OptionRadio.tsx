@@ -16,9 +16,10 @@ export function OptionRadio({
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        'cohab-press flex w-full items-center gap-2.5 rounded-full cohab-desktop:rounded-xl text-left cursor-pointer transition-colors',
+        'cohab-press flex w-full items-center gap-2.5 rounded-2xl cohab-desktop:rounded-xl text-left cursor-pointer transition-colors',
         'min-h-[46px] cohab-desktop:min-h-0 px-3.5 py-3 cohab-desktop:px-[15px] cohab-desktop:py-[13px]',
         'text-[14.5px] leading-[1.35] cohab-desktop:leading-[1.3] text-cohab-ink',
         sub && 'items-start',

@@ -1,6 +1,5 @@
 import { Roofline } from '@/components/Roofline'
 import { AuthStage } from './AuthStage'
-import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginForm } from './LoginForm'
 import { SignUpWizard } from './SignUpWizard'
@@ -23,7 +22,7 @@ export function AuthShell({
       <AuthStage />
 
       <div
-        className={`relative isolate flex-1 flex flex-col bg-cohab-bg px-6 pt-3 pb-7 cohab-desktop:px-14 cohab-desktop:justify-start box-border overflow-hidden ${
+        className={`relative isolate flex-1 flex flex-col bg-cohab-bg px-4 sm:px-6 pt-3 pb-7 cohab-desktop:px-14 cohab-desktop:justify-start box-border overflow-hidden ${
           compactTop ? 'cohab-desktop:pt-12' : 'cohab-desktop:pt-20'
         }`}
       >
@@ -41,14 +40,14 @@ export function AuthShell({
 export function AuthPage() {
   const navigate = useNavigate()
   // /login?mode=signup opens straight on the signup form (landing CTAs).
-  const [params] = useSearchParams()
-  const [mode, setMode] = useState<'login' | 'signup'>(params.get('mode') === 'signup' ? 'signup' : 'login')
+  const [params, setParams] = useSearchParams()
+  const mode = params.get('mode') === 'signup' ? 'signup' : 'login'
 
   if (mode === 'login') {
     return (
       <AuthShell>
         <StepTransition step="login">
-          <LoginForm onSwitchToSignup={() => setMode('signup')} onLoggedIn={() => navigate('/matches')} />
+          <LoginForm onSwitchToSignup={() => setParams({ mode: 'signup' }, { replace: true })} onLoggedIn={() => navigate('/matches')} />
         </StepTransition>
       </AuthShell>
     )
@@ -56,7 +55,7 @@ export function AuthPage() {
 
   return (
     <SignUpWizard
-      onSwitchToLogin={() => setMode('login')}
+      onSwitchToLogin={() => setParams({}, { replace: true })}
       onDone={(seekerType) =>
         navigate(seekerType === 'has_place' ? '/onboarding/listing' : '/onboarding/questionnaire')
       }

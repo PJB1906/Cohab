@@ -1,14 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
+import { useSession } from '@/hooks/useSession'
+import { ApiError } from '@/api/client'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { profileApi } from '@/api/profile'
-import { REQUIRED_QUESTIONNAIRE_KEYS } from '@/data/questionnaire'
-import type { GenderPreference, PetTolerance, ProfileOut } from '@/api/types'
+import { OPTIONAL_TIER2_QUESTIONS, REQUIRED_QUESTIONNAIRE_KEYS, REQUIRED_QUESTIONS } from '@/data/questionnaire'
+import type { GenderPreference, PetTolerance, ProfileOut, ProfileUpsertRequest } from '@/api/types'
 
-/** Accumulates screens 3-6's answers client-side. `PUT /profile` takes the
- * whole profile in one call — there's no per-question save endpoint — so
- * this holds the draft across screens and only hits the API once, on the
- * importance-weighting screen's continue/skip (docs/DECISIONS.md D-5.1).
- * Persisted to sessionStorage so a refresh mid-flow doesn't lose progress. */
+// First-run answers stay in this tab until the member saves their profile.
+// Subsequent edits start with the account's saved answers.
 export interface OnboardingDraft {
   city: string
   budgetMin: string
@@ -45,7 +45,6 @@ const EMPTY_DRAFT: OnboardingDraft = {
   importantAttributes: [],
 }
 
-const STORAGE_KEY = 'cohab.onboarding.draft'
 
 /** A saved profile as an editable draft. Without this, opening any onboarding
  * screen from Profile ("edit") started from an empty draft: the last screen
@@ -81,97 +80,133 @@ function draftFromProfile(p: ProfileOut): OnboardingDraft {
   }
 }
 
-function readStoredDraft(): OnboardingDraft | null {
+function readStoredDraft(key: string): OnboardingDraft {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
-    return raw ? { ...EMPTY_DRAFT, ...JSON.parse(raw) } : null
+    const raw = sessionStorage.getItem(key)
+    if (raw) return { ...EMPTY_DRAFT, ...JSON.parse(raw) }
   } catch {
-    return null
+    // Fall back to in-memory state if storage is unavailable.
+  }
+  return EMPTY_DRAFT
+}
+
+function asRequest(draft: OnboardingDraft, profile: ProfileOut | null): ProfileUpsertRequest {
+  const questionnaire = { ...profile?.questionnaire }
+  for (const question of OPTIONAL_TIER2_QUESTIONS) {
+    for (const part of question.parts) delete questionnaire[part.key]
+  }
+  return {
+    city: draft.city,
+    budget_min: Number(draft.budgetMin),
+    budget_max: Number(draft.budgetMax),
+    move_in_date: draft.moveInDate,
+    gender_preference: draft.genderPreference,
+    severe_allergy: draft.severeAllergy.map(s => s.trim()).filter(Boolean),
+    kitchen_allergens: draft.kitchenAllergens.map(s => s.trim()).filter(Boolean),
+    has_pet: draft.hasPet,
+    pet_tolerance: draft.petTolerance,
+    smoking_dealbreaker: draft.smokingDealbreaker,
+    questionnaire: {
+      ...questionnaire,
+      ...draft.answers,
+      ...draft.optAnswers,
+      interests: draft.interests,
+      lifestyle_notes: draft.notes,
+    },
+    important_attributes: draft.importantAttributes,
   }
 }
 
 const OnboardingContext = createContext<{
   draft: OnboardingDraft
   update: (patch: Partial<OnboardingDraft>) => void
-  reset: () => void
+  editing: boolean
+  changed: boolean
+  saving: boolean
+  saveError: string | null
+  save: () => void
+  budgetValid: boolean
+  complete: boolean
 } | null>(null)
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
-  // A draft already in sessionStorage is work in progress and wins. With
-  // none, an existing profile (an edit visit) seeds the draft; a first-run
-  // signup has no profile (GET /profile 404s) and starts empty.
-  const [stored] = useState(readStoredDraft)
-  const [draft, setDraft] = useState<OnboardingDraft>(stored ?? EMPTY_DRAFT)
-  // A stored draft that already has the required details is complete enough
-  // to use as is; one without them (left over from an edit visit that began
-  // empty) still needs the saved profile underneath it.
-  const [hydrated, setHydrated] = useState(stored !== null && Boolean(stored.budgetMin && stored.moveInDate))
+  const { data: user } = useSession()
   const profile = useQuery({
-    // Its own key: ProfilePage caches "no profile" as null under ['profile'],
-    // and a null there must not be mistaken for "still loading" here.
-    queryKey: ['profile', 'draft-seed'],
-    queryFn: () => profileApi.get(),
+    queryKey: ['profile', 'draft-seed', user?.id],
+    queryFn: async () => {
+      try {
+        return await profileApi.get()
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null
+        throw e
+      }
+    },
     retry: false,
-    enabled: !hydrated,
-    staleTime: 0,
     gcTime: 0,
   })
 
-  useEffect(() => {
-    if (hydrated) return
-    if (profile.data) {
-      const saved = draftFromProfile(profile.data)
-      setDraft(
-        stored
-          ? {
-              ...saved,
-              answers: { ...saved.answers, ...stored.answers },
-              optAnswers: { ...saved.optAnswers, ...stored.optAnswers },
-              interests: stored.interests.length ? stored.interests : saved.interests,
-              notes: stored.notes || saved.notes,
-              importantAttributes: stored.importantAttributes.length
-                ? stored.importantAttributes
-                : saved.importantAttributes,
-            }
-          : saved,
-      )
-      setHydrated(true)
-    } else if (profile.isError || profile.isSuccess) {
-      setHydrated(true) // no profile yet: genuine first run
-    }
-  }, [hydrated, profile.data, profile.isError, profile.isSuccess, stored])
+  if (profile.isError) {
+    return (
+      <div role="alert" className="max-w-md p-6 mx-auto mt-12 text-center">
+        <p>Couldn’t load your saved preferences.</p>
+        <button className="text-cohab-primary h-11 font-bold" onClick={() => profile.refetch()}>Try again</button>
+      </div>
+    )
+  }
+  if (!user || profile.data === undefined) return <p className="p-8 text-center" role="status">Loading preferences…</p>
+  return <DraftEditor key={user.id} accountId={user.id} profile={profile.data}>{children}</DraftEditor>
+}
+
+function DraftEditor({ children, profile, accountId }: { children: ReactNode; profile: ProfileOut | null; accountId: string }) {
+  const storageKey = `cohab.onboarding.draft.${accountId}`
+  const [initial] = useState(() => profile ? draftFromProfile(profile) : readStoredDraft(storageKey))
+  const [draft, setDraft] = useState(initial)
+  const editing = profile !== null
+  const navigate = useNavigate()
+  const client = useQueryClient()
+  const min = Number(draft.budgetMin)
+  const max = Number(draft.budgetMax)
+  const budgetValid = Number.isInteger(min) && Number.isInteger(max) && min > 0 && max >= min
+  const complete = budgetValid && Boolean(draft.moveInDate) &&
+    REQUIRED_QUESTIONS.every(q => q.parts.every(part => Boolean(draft.answers[part.key])))
 
   useEffect(() => {
-    if (!hydrated) return
+    if (editing || draft === EMPTY_DRAFT) return
     try {
-      // After reset() the draft is the empty constant: keep storage clear
-      // rather than writing a blank draft back for the next visit to find.
-      if (draft === EMPTY_DRAFT) sessionStorage.removeItem(STORAGE_KEY)
-      else sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft))
+      sessionStorage.setItem(storageKey, JSON.stringify(draft))
     } catch {
-      // storage unavailable (private mode): the in-memory draft still works
+      // The in-memory draft is still usable.
     }
-  }, [draft, hydrated])
+  }, [draft, editing, storageKey])
+
+  const mutation = useMutation({
+    mutationFn: () => profileApi.put(asRequest(draft, profile)),
+    onSuccess: saved => {
+      try {
+        sessionStorage.removeItem(storageKey)
+      } catch {
+        // No storage available.
+      }
+      client.setQueryData(['profile'], saved)
+      client.invalidateQueries({ queryKey: ['matches'] })
+      navigate(editing ? '/profile' : '/matches', { replace: true, state: { saved: 'Preferences saved' } })
+    },
+  })
 
   function update(patch: Partial<OnboardingDraft>) {
-    setDraft((prev) => ({ ...prev, ...patch }))
+    if (mutation.isPending) return
+    if (mutation.isError) mutation.reset()
+    setDraft(prev => ({ ...prev, ...patch }))
   }
-
-  function reset() {
-    try {
-      sessionStorage.removeItem(STORAGE_KEY)
-    } catch {
-      // ignore
-    }
-    setDraft(EMPTY_DRAFT)
-  }
-
-  // Render nothing until the draft is known, so no screen can show (or
-  // submit) an empty form over a saved profile.
-  if (!hydrated) return null
 
   return (
-    <OnboardingContext.Provider value={{ draft, update, reset }}>
+    <OnboardingContext.Provider value={{
+      draft, update, editing, budgetValid, complete,
+      changed: JSON.stringify(initial) !== JSON.stringify(draft),
+      saving: mutation.isPending,
+      saveError: mutation.error?.message ?? null,
+      save: () => { if (!mutation.isPending) mutation.mutate() },
+    }}>
       {children}
     </OnboardingContext.Provider>
   )

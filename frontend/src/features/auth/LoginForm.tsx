@@ -47,7 +47,7 @@ function Field({
         />
         <input
           id={id}
-          className="w-full h-[54px] rounded-[16px] border-[1.5px] border-cohab-border bg-cohab-card pl-11 pr-12 text-[15px] text-cohab-ink placeholder:text-cohab-placeholder outline-none transition-[border-color,box-shadow] duration-200 hover:border-cohab-ink/30 focus:border-cohab-ink focus:ring-4 focus:ring-cohab-ink/10 focus-visible:outline-none"
+          className="w-full h-[54px] rounded-[16px] border-[1.5px] border-cohab-border bg-cohab-card pl-11 pr-12 text-base text-cohab-ink placeholder:text-cohab-placeholder outline-none transition-[border-color,box-shadow] duration-200 hover:border-cohab-ink/30 focus:border-cohab-ink focus:ring-4 focus:ring-cohab-ink/10 focus-visible:outline-none"
           {...input}
         />
         {trailing && <div className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</div>}
@@ -60,7 +60,7 @@ function Heading({ kicker, title, children }: { kicker: string; title: string; c
   return (
     <div className="mb-7">
       <span className="label text-[10px] text-cohab-subtle">{kicker}</span>
-      <h2 className="poster text-[52px] cohab-desktop:text-[68px] mt-2">{title}</h2>
+      <h2 className="poster text-[42px] cohab-desktop:text-[56px] mt-2">{title}</h2>
       <p className="text-[15px] leading-[1.5] text-cohab-muted mt-3 max-w-[40ch]">{children}</p>
     </div>
   )
@@ -117,7 +117,7 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
 
   return (
     <div className="flex flex-1 flex-col w-full max-w-[440px] mx-auto cohab-desktop:mx-0 cohab-desktop:justify-center cohab-desktop:min-h-[calc(100vh-200px)]">
-      <Logo className="mb-10 cohab-desktop:hidden" />
+      <Logo className="mb-6 cohab-desktop:hidden" />
 
       <AnimatePresence mode="wait" initial={false}>
         {mode === 'login' && (
@@ -143,7 +143,7 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
               type="email"
               autoComplete="email"
               required
-              placeholder="name@msds.christuniversity.in"
+              placeholder="Your campus email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -230,7 +230,7 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
               type="email"
               autoComplete="email"
               required
-              placeholder="name@msds.christuniversity.in"
+              placeholder="Your campus email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />

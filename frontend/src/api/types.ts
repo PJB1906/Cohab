@@ -196,6 +196,16 @@ export interface UploadImageResponse {
 
 // --- chat -------------------------------------------------------------
 
+export interface ChatThreadSummary {
+  match_id: string
+  candidate_id: string
+  state: string
+  candidate_name: string
+  avatar_url: string | null
+  last_message_at: string | null
+  unread_count: number
+}
+
 export interface ChatMessage {
   id: string
   sender_id: string

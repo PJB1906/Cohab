@@ -19,7 +19,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from cohab.core.config import (
@@ -27,7 +27,7 @@ from cohab.core.config import (
     CHAT_RATE_LIMIT_PER_THREAD_PER_MIN,
 )
 from cohab.core.crypto import decrypt_message_safe, encrypt_message
-from cohab.models import ContactShare, MatchScore, Message, User
+from cohab.models import ContactShare, MatchScore, Message, User, UserBlock
 from cohab.services.match_access import MatchNotFound, NotAParty, PairBlocked, ensure_pair_active, load_match
 from cohab.services.match_events import transition
 from cohab.services.moderation import AbuseFlagger, KeywordAbuseFlagger
@@ -35,6 +35,7 @@ from cohab.services.pii import detect_pii
 
 __all__ = [
     "ChatMessage",
+    "ChatThread",
     "ChatService",
     "MatchNotFound",
     "NotAParty",
@@ -85,6 +86,17 @@ PII_WARNING = (
 
 
 @dataclass(frozen=True)
+class ChatThread:
+    match_id: uuid.UUID
+    candidate_id: uuid.UUID
+    candidate_name: str
+    avatar_url: str | None
+    state: str
+    last_message_at: datetime | None
+    unread_count: int
+
+
+@dataclass(frozen=True)
 class ChatMessage:
     id: uuid.UUID
     sender_id: uuid.UUID
@@ -112,6 +124,37 @@ class ChatService:
     def __init__(self, session: Session, abuse_flagger: AbuseFlagger | None = None) -> None:
         self.session = session
         self.abuse_flagger = abuse_flagger or KeywordAbuseFlagger()
+
+    def list_threads(self, reader: User) -> list[ChatThread]:
+        """All reachable conversations, independent of today's ranking.
+
+        Opening the inbox must not open a mutual thread, log an exposure,
+        decrypt message bodies or send read receipts.
+        """
+        a, b = MatchScore.user_id_a, MatchScore.user_id_b
+        other = case((a == reader.id, b), else_=a)
+        blocked = select(UserBlock.id).where(
+            ((UserBlock.blocker_id == reader.id) & (UserBlock.blocked_id == User.id))
+            | ((UserBlock.blocked_id == reader.id) & (UserBlock.blocker_id == User.id))
+        ).exists()
+        latest = func.max(Message.created_at)
+        unread = func.count(Message.id).filter(Message.sender_id != reader.id, Message.is_read.is_(False))
+        stmt = (
+            select(MatchScore.id, User.id, User.full_name, User.avatar_url, MatchScore.state, latest, unread)
+            .select_from(MatchScore)
+            .join(User, User.id == other)
+            .outerjoin(Message, Message.match_score_id == MatchScore.id)
+            .where(
+                (a == reader.id) | (b == reader.id),
+                MatchScore.state.in_(_THREAD_OPEN_STATES | {_THREAD_OPENABLE_FROM}),
+                User.account_status == "active",
+                User.verification_status == "verified",
+                ~blocked,
+            )
+            .group_by(MatchScore.id, User.id)
+            .order_by(latest.desc().nulls_last(), MatchScore.updated_at.desc(), MatchScore.id)
+        )
+        return [ChatThread(*row) for row in self.session.execute(stmt)]
 
     def _recent_count(
         self, *, since: datetime, sender_id: uuid.UUID | None, match_id: uuid.UUID | None

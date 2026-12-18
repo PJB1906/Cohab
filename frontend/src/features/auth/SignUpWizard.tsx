@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { useSetSession } from '@/hooks/useSession'
+import { useSession, useSetSession } from '@/hooks/useSession'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { PhotoUpload } from '@/components/PhotoUpload'
 import { Logo } from '@/components/Logo'
-import { Eyebrow } from '@/components/Eyebrow'
+import { Link } from 'react-router-dom'
 import { OptionRadio } from '@/components/OptionRadio'
-import { MobileStepHeader } from '@/components/MobileStepHeader'
 import { StepTransition } from '@/components/motion/StepTransition'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { AuthShell } from './AuthPage'
@@ -32,6 +31,8 @@ export function SignUpWizard({
   onDone: (seekerType: SeekerType) => void
 }) {
   const setSession = useSetSession()
+  const { data: user } = useSession()
+  const [uploading, setUploading] = useState(false)
   const [step, setStep] = useState<Step>('seeker')
   const [seekerType, setSeekerType] = useState<SeekerType | null>(null)
 
@@ -104,6 +105,7 @@ export function SignUpWizard({
     try {
       const user = await authApi.verify({ user_id: userId, code: otp })
       setSession(user)
+      if (user.seeker_type === 'needs_place' || user.seeker_type === 'has_place') setSeekerType(user.seeker_type)
       setStep('avatar')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong')
@@ -128,122 +130,43 @@ export function SignUpWizard({
   }
 
   if (step === 'seeker') {
+    const choices = [
+      { type: 'needs_place', title: 'I need a room', image: 'room-plants',
+        description: 'Meet students with a room or look for a place together.' },
+      { type: 'has_place', title: 'I have a room', image: 'living-bright',
+        description: 'List your room and meet students looking to move in.' },
+    ] as const
     return (
-      <div className="min-h-screen flex flex-col relative">
-        <ThemeToggle
-          iconOnly
-          className="hidden cohab-desktop:grid absolute cohab-desktop:top-8 cohab-desktop:right-8 z-10"
-        />
-        <MobileStepHeader step={1} totalSteps={4} minutesLeft={5} onBack={onSwitchToLogin} progressPercent={25} />
-        <div className="cohab-desktop:hidden flex justify-end px-4 pt-2">
+      <div className="min-h-dvh">
+        <header className="mx-auto flex items-center justify-between max-w-[1180px] py-4 px-4 sm:px-6">
+          <Link to="/" aria-label="Cohab home"><Logo pilot={false} /></Link>
           <ThemeToggle iconOnly />
-        </div>
-
+        </header>
         <StepTransition step="seeker">
-        <div className="flex-1 flex flex-col px-6 pt-6 pb-7 cohab-desktop:flex-none cohab-desktop:px-6 cohab-desktop:max-w-[1200px] cohab-desktop:mx-auto cohab-desktop:pt-[72px] cohab-desktop:pb-[72px] cohab-desktop:w-full">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onSwitchToLogin}
-            className="hidden cohab-desktop:inline-flex mb-[18px] self-start px-0"
-          >
-            ← Back to login
-          </Button>
-
-          <Eyebrow className="hidden cohab-desktop:block mb-3.5">Step 1 of 4 · Setup</Eyebrow>
-
-          <h1 className="poster text-[44px] cohab-desktop:text-[56px] mb-3">
-            <span className="cohab-desktop:hidden">What are you looking for?</span>
-            <span className="hidden cohab-desktop:inline">Which of these is you?</span>
-          </h1>
-          <p className="text-[15px] leading-[1.5] text-cohab-muted mb-6 cohab-desktop:mb-[34px] cohab-desktop:max-w-[620px]">
-            <span className="cohab-desktop:hidden">
-              This decides who you can match with. Two people who both already have a place aren't
-              shown to each other.
-            </span>
-            <span className="hidden cohab-desktop:inline">
-              This decides who you can be matched with. Two people who both already have a flat
-              have nothing to offer each other, so Cohab won't pair them.
-            </span>
-          </p>
-
-          <div className="flex flex-col gap-3.5 cohab-desktop:grid cohab-desktop:grid-cols-2 cohab-desktop:gap-5">
-            <OptionRadio
-              selected={seekerType === 'needs_place'}
-              onClick={() => setSeekerType('needs_place')}
-              className="!rounded-2xl px-[18px] py-[17px] cohab-desktop:px-[26px] cohab-desktop:py-6 cohab-desktop:items-start"
-              sub={
-                <>
-                  <span className="cohab-desktop:hidden">
-                    You're looking for somewhere to live and someone to live with. You'll be
-                    matched with others searching, and with people offering a room.
+          <main className="mx-auto w-full max-w-[860px] px-4 sm:px-6 py-5 sm:py-12">
+            <p className="label text-cohab-primary mb-3">Join Cohab</p>
+            <h1 className="poster text-[42px] sm:text-[62px]">What do you need?</h1>
+            <p className="mt-3 mb-6 text-[15px]">Choose the option that fits your housing plans.</p>
+            <div className="grid sm:grid-cols-2 gap-3 sm:gap-5">
+              {choices.map(choice => (
+                <OptionRadio key={choice.type} selected={seekerType === choice.type}
+                  onClick={() => setSeekerType(choice.type)}
+                  className="relative p-3 sm:p-4 cohab-desktop:p-4 hover:border-cohab-primary [&>span:first-child]:absolute [&>span:first-child]:top-5 [&>span:first-child]:right-5 [&>span:first-child]:size-5">
+                  <span className="flex gap-3 items-center sm:block">
+                    <img className="w-[28%] h-24 sm:w-full sm:h-48 rounded-xl object-cover" alt="" src={'/photos/' + choice.image + '.webp'} />
+                    <span className="block pr-6 sm:pr-0 sm:pt-4 sm:pb-1">
+                      <strong className="block text-base sm:text-xl">{choice.title}</strong>
+                      <span className="block text-sm leading-snug mt-1 text-cohab-muted">{choice.description}</span>
+                    </span>
                   </span>
-                  <span className="hidden cohab-desktop:inline">
-                    You are looking for both somewhere to live and someone to live with. You will
-                    be matched with other seekers and with people who have a room.
-                  </span>
-                  <span className="hidden cohab-desktop:block mt-2 text-[13px] text-cohab-subtle">
-                    Next: 12 questions, then your matches.
-                  </span>
-                </>
-              }
-            >
-              <span className="hidden cohab-desktop:block font-mono font-medium text-[10px] uppercase tracking-[.08em] text-cohab-subtle mb-1">
-                needs_place
-              </span>
-              <span className="text-[17px] cohab-desktop:text-lg font-semibold">I need a place</span>
-            </OptionRadio>
-
-            <OptionRadio
-              selected={seekerType === 'has_place'}
-              onClick={() => setSeekerType('has_place')}
-              className="!rounded-2xl px-[18px] py-[17px] cohab-desktop:px-[26px] cohab-desktop:py-6 cohab-desktop:items-start"
-              sub={
-                <>
-                  <span className="cohab-desktop:hidden">
-                    You have a room to fill. You'll add the flat details next, and your rent and
-                    move-in date come from that listing.
-                  </span>
-                  <span className="hidden cohab-desktop:inline">
-                    You have a room to fill — your listing's rent, locality and available-from
-                    date replace your stated preferences when matching.
-                  </span>
-                  <span className="hidden cohab-desktop:block mt-2 text-[13px] text-cohab-subtle">
-                    Next: your listing, then 12 questions.
-                  </span>
-                </>
-              }
-            >
-              <span className="hidden cohab-desktop:block font-mono font-medium text-[10px] uppercase tracking-[.08em] text-cohab-subtle mb-1">
-                has_place
-              </span>
-              <span className="text-[17px] cohab-desktop:text-lg font-semibold">
-                I have a place and need someone
-              </span>
-            </OptionRadio>
-          </div>
-
-          <p className="mt-[22px] px-[15px] py-3.5 bg-cohab-row-tint rounded-2xl text-[13px] leading-[1.5] text-cohab-muted cohab-desktop:hidden">
-            You can change this later from your profile, but it re-runs your matches.
-          </p>
-
-          <div className="flex-1 cohab-desktop:hidden" />
-
-          <Button
-            disabled={!seekerType}
-            onClick={() => seekerType && setStep('form')}
-            className="w-full mt-6 cohab-desktop:hidden"
-          >
-            Continue
-          </Button>
-
-          <div className="hidden cohab-desktop:flex cohab-desktop:items-center cohab-desktop:gap-3.5 cohab-desktop:mt-8">
-            <Button disabled={!seekerType} onClick={() => seekerType && setStep('form')}>
-              Continue
-            </Button>
-            {!seekerType && <span className="text-[13px] text-cohab-subtle">Pick one to continue.</span>}
-          </div>
-        </div>
+                </OptionRadio>
+              ))}
+            </div>
+            <div className="flex flex-col sm:flex-row-reverse items-center justify-between mt-6 gap-4">
+              <Button arrow className="w-full sm:w-auto" disabled={!seekerType} onClick={() => setStep('form')}>Continue</Button>
+              <p className="text-sm">Already have an account? <button onClick={onSwitchToLogin} className="text-cohab-primary font-bold min-h-11">Log in</button></p>
+            </div>
+          </main>
         </StepTransition>
       </div>
     )
@@ -254,12 +177,11 @@ export function SignUpWizard({
       <AuthShell compactTop>
         <StepTransition step="form">
         <form onSubmit={submitAccount} className="flex flex-1 flex-col">
-          <Logo className="mb-[22px] cohab-desktop:hidden" />
           <Button
             type="button"
             variant="ghost"
             onClick={() => setStep('seeker')}
-            className="hidden cohab-desktop:inline-flex mb-[18px] self-start px-0"
+            className="mb-3 self-start px-2 -ml-2"
           >
             ← Back
           </Button>
@@ -279,7 +201,7 @@ export function SignUpWizard({
 
           <Label htmlFor="su-name">Full name</Label>
           <Input
-            id="su-name"
+            id="su-name" autoComplete="name"
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
@@ -288,7 +210,7 @@ export function SignUpWizard({
 
           <Label htmlFor="su-email">Institutional email</Label>
           <Input
-            id="su-email"
+            id="su-email" autoComplete="email"
             type="email"
             required
             placeholder="name@msds.christuniversity.in"
@@ -300,20 +222,16 @@ export function SignUpWizard({
             Personal domains are not accepted during the pilot.
           </p>
 
-          <Label htmlFor="su-phone" className="cohab-desktop:hidden">
-            Mobile number
-          </Label>
-          <Label htmlFor="su-phone" className="hidden cohab-desktop:block">
-            Phone number
-          </Label>
+          <Label htmlFor="su-phone">Mobile number (optional)</Label>
           <Input
-            id="su-phone"
+            id="su-phone" autoComplete="tel" aria-describedby="phone-hint"
             type="tel"
             placeholder="+91 98XXX XXXXX"
             value={phoneNumber}
             onChange={(e) => setPhoneNumber(e.target.value)}
-            className="mb-4"
+            className="mb-1.5"
           />
+          <p className="text-xs text-cohab-muted mb-4" id="phone-hint">Your number is shared only when you both agree.</p>
 
           <Label htmlFor="su-gender">Gender</Label>
           <Select
@@ -331,9 +249,9 @@ export function SignUpWizard({
             <option value="non_binary">Non-binary</option>
           </Select>
 
-          <Label htmlFor="su-password">Password</Label>
+          <Label htmlFor="su-password">Password (at least 8 characters)</Label>
           <Input
-            id="su-password"
+            id="su-password" autoComplete="new-password"
             type="password"
             required
             minLength={8}
@@ -342,11 +260,6 @@ export function SignUpWizard({
             onChange={(e) => setPassword(e.target.value)}
             className="mb-4"
           />
-
-          <div className="mt-20 mb-6 mx-auto max-w-[280px] text-center">
-            <p className="text-[8px] font-semibold text-cohab-primary mb-1">Your number stays private.</p>
-            <p className="text-[8px] leading-[1.4] text-cohab-muted">Released only if both agree.</p>
-          </div>
 
           {error && <p className="text-sm text-cohab-accent mb-2">{error}</p>}
 
@@ -510,14 +423,16 @@ export function SignUpWizard({
         </p>
         <PhotoUpload
           kind="avatar"
-          placeholder="Tap to add a photo"
-          onChange={() => {}}
+          placeholder="Profile"
+          value={user?.avatar_url}
+          onUploading={setUploading}
+          onChange={url => { if (user) setSession({ ...user, avatar_url: url }) }}
           aspect="aspect-square"
           className="w-32 mx-auto mb-8"
         />
         <div className="flex-1 cohab-desktop:hidden" />
-        <Button type="button" onClick={() => onDone(seekerType!)} className="w-full">
-          Continue
+        <Button type="button" disabled={uploading} onClick={() => onDone(seekerType!)} className="w-full">
+          {uploading ? 'Uploading…' : user?.avatar_url ? 'Continue' : 'Skip for now'}
         </Button>
       </div>
       </StepTransition>

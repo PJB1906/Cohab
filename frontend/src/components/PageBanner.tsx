@@ -30,20 +30,20 @@ export function PageBanner({
   return (
     <section
       className={cn(
-        'relative isolate grain overflow-hidden rounded-[28px] text-white bg-[#0d0f14] shadow-[var(--shadow-soft)]',
-        size === 'sm' && 'min-h-[150px]',
+        'relative isolate grain overflow-hidden rounded-[22px] text-white bg-[#0d0f14] shadow-[var(--shadow-soft)]',
+        size === 'sm' && 'min-h-[122px]',
         size === 'md' && 'min-h-[170px] cohab-desktop:min-h-[230px]',
         size === 'lg' && 'min-h-[220px] cohab-desktop:min-h-[300px]',
         className,
       )}
     >
       <img src={photo} alt="" aria-hidden className="kenburns absolute inset-0 -z-20 w-full h-full object-cover" />
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(10_11_15/0.88)_0%,rgb(10_11_15/0.66)_38%,rgb(10_11_15/0.18)_72%,rgb(10_11_15/0)_100%),linear-gradient(0deg,rgb(10_11_15/0.45)_0%,rgb(10_11_15/0)_55%)]" />
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(10_11_15/0.88)_0%,rgb(10_11_15/0.66)_38%,rgb(10_11_15/0.46)_72%,rgb(10_11_15/0)_100%),linear-gradient(0deg,rgb(10_11_15/0.45)_0%,rgb(10_11_15/0)_55%)]" />
       <motion.div
         initial="hidden"
         animate="show"
         variants={{ show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } } }}
-        className="relative h-full p-5 cohab-desktop:p-8 flex flex-col cohab-desktop:flex-row cohab-desktop:items-end gap-5 justify-between"
+        className="relative h-full p-5 cohab-desktop:p-6 flex flex-col cohab-desktop:flex-row cohab-desktop:items-end gap-5 justify-between"
       >
         <div className="min-w-0 flex flex-col gap-2.5">
           {label && (
@@ -51,7 +51,7 @@ export function PageBanner({
               {label}
             </motion.span>
           )}
-          <motion.h1 data-m="" variants={item} className="poster text-white text-[44px] cohab-desktop:text-[76px]">
+          <motion.h1 data-m="" variants={item} className="poster text-white text-[38px] cohab-desktop:text-[54px] [overflow-wrap:anywhere]">
             {title}
           </motion.h1>
           {children && (

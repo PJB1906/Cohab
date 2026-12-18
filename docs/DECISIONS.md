@@ -4032,3 +4032,45 @@ different speeds as the page scrolls (Motion `useScroll`); the stickers bob.
 account (old password refused afterwards, new one accepted); button hover
 states; sign-in at desktop in light and dark and at 375 px (no overflow);
 scroll progress and parallax values against the real scroll position.
+
+### D-14.28 A quieter shortlist and a dedicated chat inbox
+
+Keep the house mark, Archivo headlines, room photos and existing colours.
+The landing collage stays still so the example conversation is easy to
+read. The member navigation labels Matches, Saved, Chats and Profile at
+both widths. On phones, a conversation, match decision or contact step
+uses its own actions in place of the bottom navigation. Mobile filters
+and the desktop sidebar share the same controls. Ranking explanations
+and personalisation remain available from the shortlist.
+
+`GET /chat/threads` reads the member's existing mutual, chatting,
+contact-shared and cohabiting pairs directly. The ranked list has a limit
+and excludes settled pairs, so using it as the inbox hid valid threads
+and logged extra match exposures. The new endpoint excludes blocks in
+either direction and inactive or unverified partners. It returns identity,
+state, latest activity time and the number of unread incoming messages.
+It never opens a thread, marks messages read or decrypts their contents.
+
+The navigation refreshes this summary every 15 seconds while active.
+The open conversation polls every three seconds and acknowledges messages
+through the latest fetched timestamp when visible at the bottom. Choosing
+a conversation starter fills the composer. It takes a separate action to
+send, and switching threads clears the draft and any contact warning.
+
+### D-14.29 Editing preferences, listings and match filters
+
+First-time questionnaire answers stay in the current tab under the member ID.
+The old shared draft has no owner, so the editor ignores it. Existing members
+start from their saved answers and can save each section from its header.
+The editor counts a multipart question once, after all its parts are filled.
+Use defaults clears the selection and waits for the member to save.
+Previously saved priorities outside the study’s standard choices remain
+visible and editable without changing the study.
+
+The listing uses one responsive form. Save and stay here persists a valid
+listing through the same endpoint as Save and continue. Photo uploads finish
+before either action is available.
+
+Match filters and sorting stay in the member’s in-memory query cache during
+short trips to other screens. The date filter compares the member’s move-in
+date to a room’s availability or a fellow seeker’s move-in date.

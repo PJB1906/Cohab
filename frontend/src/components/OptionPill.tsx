@@ -18,6 +18,7 @@ export function OptionPill({
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className={cn(
         'cohab-press min-h-12 w-full text-left px-4 py-3 rounded-[14px] text-[15px] leading-tight cursor-pointer transition-colors border-[1.5px]',
@@ -45,9 +46,10 @@ export function ChipPill({
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        'cohab-press min-h-10 px-4 rounded-full text-[13.5px] font-semibold cursor-pointer transition-colors border-[1.5px] whitespace-nowrap',
+        'cohab-press min-h-10 px-4 rounded-full text-[13.5px] font-semibold cursor-pointer transition-colors border-[1.5px] max-w-full py-2 leading-snug',
         selected
           ? 'bg-cohab-fill border-cohab-fill text-cohab-on-fill'
           : 'bg-cohab-card border-cohab-border-soft text-cohab-ink hover:border-cohab-ink',

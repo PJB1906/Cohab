@@ -13,6 +13,7 @@ export function PhotoUpload({
   onChange,
   placeholder,
   className,
+  onUploading,
   aspect = 'aspect-square',
 }: {
   kind: UploadKind
@@ -20,6 +21,7 @@ export function PhotoUpload({
   onChange: (url: string) => void
   placeholder: string
   className?: string
+  onUploading?: (busy: boolean) => void
   aspect?: string
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -28,6 +30,7 @@ export function PhotoUpload({
 
   async function handleFile(file: File) {
     setBusy(true)
+    onUploading?.(true)
     setError(null)
     try {
       const { url } = await uploadsApi.image(file, kind)
@@ -36,6 +39,7 @@ export function PhotoUpload({
       setError(e instanceof ApiError ? e.message : 'Upload failed')
     } finally {
       setBusy(false)
+      onUploading?.(false)
     }
   }
 
@@ -44,6 +48,8 @@ export function PhotoUpload({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
+        aria-busy={busy}
+        aria-label={(value ? 'Replace ' : 'Add ') + (kind === 'avatar' ? 'profile' : placeholder.toLowerCase()) + ' photo'}
         disabled={busy}
         className={cn(
           aspect,
@@ -55,7 +61,7 @@ export function PhotoUpload({
           <img src={value} alt={placeholder} className="w-full h-full object-cover" />
         ) : (
           <span className="text-[12.5px] text-cohab-subtle px-2">
-            {busy ? 'Uploading…' : placeholder}
+            {busy ? 'Uploading…' : kind === 'avatar' ? 'Add photo' : placeholder}
           </span>
         )}
       </button>

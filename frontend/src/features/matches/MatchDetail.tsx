@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { matchesApi } from '@/api/matches'
 import { feedbackApi } from '@/api/feedback'
 import { tasteApi } from '@/api/v2'
+import { canChatWith } from '@/hooks/useThreads'
 import { AppShell } from '@/components/AppShell'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ArrowRight, Heart, House, MessageCircle, X } from 'lucide-react'
@@ -56,6 +57,8 @@ export function MatchDetail() {
       // Each decision refits your taste model; the list order may change.
       queryClient.invalidateQueries({ queryKey: ['me', 'taste'] })
       queryClient.invalidateQueries({ queryKey: ['matches'] })
+      queryClient.invalidateQueries({ queryKey: ['threads'] })
+      queryClient.invalidateQueries({ queryKey: ['saved'] })
     },
   })
 
@@ -98,26 +101,11 @@ export function MatchDetail() {
   const towards = scorePercent(data.score_towards_candidate)
   const from = scorePercent(data.score_from_candidate)
   const alreadyInterested = data.you_expressed_interest
-  const canChat = ['mutual', 'chatting', 'contact_shared', 'cohabiting'].includes(data.state)
+  const canChat = canChatWith(data.state)
   const canConfirmMoveIn = data.state === 'contact_shared'
   const canReject = ['suggested', 'viewed', 'interested', 'mutual', 'chatting', 'contact_shared'].includes(data.state)
 
-  const primaryLabel = canConfirmMoveIn
-    ? 'Confirm move-in'
-    : canChat
-      ? 'Open chat'
-      : alreadyInterested
-        ? 'Interest sent'
-        : 'Express interest'
-  const primaryDisabled = canConfirmMoveIn
-    ? confirmMoveInMutation.isPending
-    : canChat
-      ? false
-      : alreadyInterested || interestMutation.isPending
-  function firePrimaryAction() {
-    if (canConfirmMoveIn) confirmMoveInMutation.mutate()
-    else if (!canChat) interestMutation.mutate()
-  }
+  const actionFailed = confirmMoveInMutation.isError || interestMutation.isError
   const captionText = canConfirmMoveIn
     ? "Once you've both moved in, confirm here — we'll check in on how it's going."
     : canChat
@@ -139,17 +127,17 @@ export function MatchDetail() {
     .sort((x, y) => Math.min(y.you, y.them) - Math.min(x.you, x.them))
 
   return (
-    <AppShell>
+    <AppShell hideBottomNav>
       {/* Mobile header bar */}
       <div className="cohab-desktop:hidden flex-none h-11 px-1 flex items-center justify-between border-b border-cohab-border-soft">
-        <Link to="/matches" className="w-11 h-11 flex items-center justify-center text-cohab-ink text-[22px]">
+        <Link to="/matches" aria-label="All matches" className="w-11 h-11 flex items-center justify-center text-cohab-ink text-[22px]">
           ←
         </Link>
         <span className="text-[15px] font-semibold text-cohab-ink truncate px-2">{data.candidate_name}</span>
         <SafetyActions userId={data.candidate_id} userName={data.candidate_name} />
       </div>
 
-      <div className="max-w-2xl cohab-desktop:max-w-[1200px] mx-auto px-4 cohab-desktop:px-8 py-4 cohab-desktop:py-7 pb-28 cohab-desktop:pb-16">
+      <div className="max-w-2xl cohab-desktop:max-w-[1200px] mx-auto px-4 cohab-desktop:px-8 py-4 cohab-desktop:py-7 pb-[calc(172px+env(safe-area-inset-bottom))] cohab-desktop:pb-16">
         <Link to="/matches" className="hidden cohab-desktop:inline-block text-[13px] font-medium text-cohab-primary mb-[22px]">
           ← All matches
         </Link>
@@ -164,25 +152,25 @@ export function MatchDetail() {
         )}
 
         {/* Poster header (D-14.23): the person, the number, the decision. */}
-        <section className="relative isolate grain overflow-hidden bg-[#0d0f14] mt-3 cohab-desktop:mt-0 text-white rounded-[30px] p-6 cohab-desktop:p-10 grid cohab-desktop:grid-cols-[minmax(0,1fr)_260px] gap-8 items-end shadow-[var(--shadow-soft)]">
+        <section className="relative isolate grain overflow-hidden bg-[#0d0f14] text-white rounded-[24px] p-5 cohab-desktop:p-9 grid cohab-desktop:grid-cols-[minmax(0,1fr)_260px] gap-5 items-end shadow-[var(--shadow-soft)]">
           <img src="/photos/room-sunlight.webp" alt="" aria-hidden className="kenburns absolute inset-0 -z-20 w-full h-full object-cover" />
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(10_11_15/0.9)_0%,rgb(10_11_15/0.72)_45%,rgb(10_11_15/0.55)_100%),linear-gradient(0deg,rgb(10_11_15/0.5)_0%,rgb(10_11_15/0)_60%)]" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-5">
               <span className="label text-[10px] bg-white text-cohab-on-sun rounded-full px-2.5 py-1">Verified student</span>
-              {data.candidate_course && <span className="text-[13px] text-white/65">{data.candidate_course}</span>}
-              <SaveToggle matchId={matchId!} className="ml-auto w-9 h-9 bg-white text-cohab-on-sun rounded-full" />
+              {data.candidate_course && <span className="text-[13px] text-white/85">{data.candidate_course}</span>}
+              <SaveToggle matchId={matchId!} className="ml-auto w-11 h-11 bg-cohab-card text-cohab-ink rounded-full" />
             </div>
-            <h1 className="poster text-white text-[60px] cohab-desktop:text-[104px] break-words">{data.candidate_name}</h1>
+            <h1 className="font-extrabold text-white text-[34px] leading-[1.06] cohab-desktop:text-[56px] [overflow-wrap:anywhere]">{data.candidate_name}</h1>
             {(data.agreements.length > 0 || data.divergence) && (
               <div className="flex flex-wrap gap-2 mt-6">
                 {data.agreements.map((card) => (
-                  <span key={card.attribute} className="rounded-full bg-white/10 text-white text-[13px] font-semibold px-3 py-1.5">
+                  <span key={card.attribute} className="rounded-2xl bg-white/10 text-white text-[13px] font-semibold px-3 py-1.5">
                     {card.text}
                   </span>
                 ))}
                 {data.divergence && (
-                  <span className="rounded-full bg-[#ff8a7a] text-cohab-on-sun text-[13px] font-bold px-3 py-1.5">
+                  <span className="rounded-2xl bg-[#ff8a7a] text-cohab-on-sun text-[13px] font-bold px-3 py-1.5">
                     Talk about: {data.divergence.text}
                   </span>
                 )}
@@ -191,11 +179,11 @@ export function MatchDetail() {
           </div>
 
           <div className="cohab-desktop:text-right">
-            <span className="label text-[10px] text-white/55">Compatibility</span>
-            <CountUp value={pct} className="poster-num block text-[112px] cohab-desktop:text-[150px] text-cohab-sun mt-1" />
+            <span className="label text-[10px] text-white/80">Original compatibility</span>
+            <CountUp value={pct} className="poster-num block text-[74px] cohab-desktop:text-[100px] text-cohab-sun mt-1" />
             <span className="label text-[11px] text-cohab-sun">{band} match</span>
-            <p className="text-[12.5px] leading-[1.45] text-white/60 mt-3">
-              They suit you {towards}. You suit them {from}. The lower side counts more.
+            <p className="text-[12.5px] leading-[1.45] text-white/80 mt-3">
+              They suit you {towards}%. You suit them {from}%. This score was saved when the match was first viewed.
             </p>
             <div className="hidden cohab-desktop:flex flex-col gap-2.5 mt-6">
               {canConfirmMoveIn && (
@@ -236,7 +224,8 @@ export function MatchDetail() {
                   Not for me
                 </button>
               )}
-              <p className="text-[11.5px] text-white/45 mt-1">{captionText}</p>
+              {actionFailed && <p role="alert" className="text-sm text-white">Couldn’t save your decision. Please try again.</p>}
+              <p className="text-xs text-white/80 mt-1">{captionText}</p>
             </div>
           </div>
         </section>
@@ -346,25 +335,29 @@ export function MatchDetail() {
       </div>
 
       {/* Mobile sticky footer */}
-      <div className="cohab-desktop:hidden fixed bottom-0 inset-x-0 bg-cohab-card border-t border-cohab-border">
-        <div className="max-w-2xl mx-auto px-5 py-3 flex flex-col gap-1.5">
-          <div className="flex gap-2.5">
+      <div className="cohab-desktop:hidden fixed z-30 bottom-0 inset-x-0 bg-cohab-card border-t border-cohab-border pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-2xl mx-auto px-3 py-3 flex flex-col gap-2">
+          <div className="flex gap-2">
             {canReject && (
-              <Button variant="secondary" className="rounded-full flex-none" onClick={() => setShowReject(true)}>
-                Not for me
-              </Button>
+              <Button variant="secondary" className="px-3 text-sm" onClick={() => setShowReject(true)}>Not for me</Button>
             )}
-            {canChat && !canConfirmMoveIn ? (
-              <Link to={`/matches/${matchId}/chat`} className={buttonVariants({ className: 'flex-1' })}>
-                {primaryLabel}
+            {canChat ? (
+              <Link to={`/matches/${matchId}/chat`} className={buttonVariants({ className: 'flex-1 px-3 text-sm' })}>
+                <MessageCircle className="size-4" aria-hidden /> Open chat
               </Link>
             ) : (
-              <Button onClick={firePrimaryAction} disabled={primaryDisabled} className="rounded-full flex-1">
-                {primaryLabel}
+              <Button onClick={() => interestMutation.mutate()} disabled={alreadyInterested || interestMutation.isPending} className="flex-1 px-3 text-sm">
+                {alreadyInterested ? 'Interest sent' : 'Express interest'}
               </Button>
             )}
           </div>
-          <p className="text-[11.5px] leading-[1.45] text-cohab-subtle text-center">{captionText}</p>
+          {canConfirmMoveIn && (
+            <Button size="sm" variant="secondary" onClick={() => confirmMoveInMutation.mutate()} disabled={confirmMoveInMutation.isPending}>
+              <House className="size-4" aria-hidden /> Confirm move-in
+            </Button>
+          )}
+          {actionFailed && <p role="alert" className="text-sm text-cohab-accent text-center">Couldn’t save your decision. Please try again.</p>}
+          <p className="text-xs leading-snug text-cohab-muted text-center">{captionText}</p>
         </div>
       </div>
 

@@ -2,10 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { savedApi } from '@/api/saved'
 import { cn } from '@/lib/utils'
 
-/** Filled/outline bookmark, cross-referenced against `GET /saved` client-side
- * (no `is_saved` flag on `MatchListItem`/`MatchExplanationResponse` yet — a
- * documented judgment call, see SavedList.tsx). Stops propagation because
- * every caller sits inside a `<Link>` card. */
 export function SaveToggle({ matchId, className }: { matchId: string; className?: string }) {
   const queryClient = useQueryClient()
   const { data: saved } = useQuery({ queryKey: ['saved'], queryFn: () => savedApi.list() })
@@ -25,11 +21,7 @@ export function SaveToggle({ matchId, className }: { matchId: string; className?
   return (
     <button
       type="button"
-      onClick={(e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        mutation.mutate()
-      }}
+      onClick={() => mutation.mutate()}
       disabled={mutation.isPending}
       aria-label={isSaved ? 'Remove from saved matches' : 'Save this match'}
       aria-pressed={isSaved}

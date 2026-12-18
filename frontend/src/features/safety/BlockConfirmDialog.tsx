@@ -38,6 +38,9 @@ export function BlockConfirmDialog({
         prev?.filter((m) => m.candidate_id !== blockedUserId),
       )
       queryClient.invalidateQueries({ queryKey: ['matches'] })
+      queryClient.removeQueries({ queryKey: ['threads'] })
+      queryClient.removeQueries({ queryKey: ['chat'] })
+      queryClient.invalidateQueries({ queryKey: ['saved'] })
       navigate('/matches')
     },
   })

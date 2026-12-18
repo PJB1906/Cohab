@@ -32,13 +32,30 @@ export function Dialog({
   useEffect(() => {
     if (!open) return
     const opener = document.activeElement as HTMLElement | null
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     panelRef.current?.focus()
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onCloseRef.current()
+      if (e.key !== 'Tab' || !panelRef.current) return
+      const controls = Array.from(panelRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex="0"]',
+      )).filter(el => el.getClientRects().length > 0)
+      const first = controls[0]
+      const last = controls.at(-1)
+      if (!first || !last) return e.preventDefault()
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = overflow
       opener?.focus?.()
     }
   }, [open])
@@ -60,7 +77,7 @@ export function Dialog({
         tabIndex={-1}
         className={cn(
           'bg-cohab-card w-full flex flex-col outline-none',
-          'rounded-t-2xl max-h-[90vh]',
+          'rounded-t-2xl max-h-[90dvh]',
           'cohab-desktop:rounded-2xl cohab-desktop:max-w-sm cohab-desktop:max-h-[85vh]',
           className,
         )}
@@ -78,7 +95,7 @@ export function Dialog({
             </button>
           </div>
         )}
-        <div className="overflow-y-auto p-6 cohab-desktop:p-6">
+        <div className="overflow-y-auto overscroll-contain p-6 pb-[calc(24px+env(safe-area-inset-bottom))] cohab-desktop:p-6">
           {title !== undefined && (
             // aria-labelledby may point at an element hidden with
             // display:none, so this one id labels the dialog at every width.
