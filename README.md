@@ -2,7 +2,7 @@
 
 Cohab helps students find roommates who fit their budget and daily routine. Students can offer a room, look for an available room or find someone to house-hunt with. The pilot serves students at Christ University in Bengaluru.
 
-[Open Cohab](https://cohab-wbf5.onrender.com/) · [Run locally](#run-locally) · [Matching specification](docs/COHAB_MATCHING_SPEC.md) · [Evaluation](#research-and-evaluation)
+[Open Cohab](https://cohab-wbf5.onrender.com/) · [Run locally](#run-locally) · [How matching works](#how-matching-works) · [Evaluation](#research-and-evaluation)
 
 ## From a shortlist to a shared home
 
@@ -129,11 +129,15 @@ To appoint the first moderator, register the account normally and run `python -m
 
 ## Research and evaluation
 
-The [matching evaluation](docs/COHAB_EVALUATION.md) uses synthetic profiles to examine eligibility, score distributions and ranking behavior. Those results cannot establish how long real roommates will live together. The [human study protocol](docs/COHAB_HUMAN_STUDY.md) describes how preference and outcome evidence is collected separately.
+The [matching evaluation](backend/cohab/services/matching/evaluation.py) uses synthetic profiles to examine eligibility, score distributions and ranking behavior. Those results cannot establish how long real roommates will live together. The [study API](backend/cohab/api/study.py) collects preference and outcome data separately.
 
-For a small synthetic analysis, run `make reproduce-quick` from the repository root. It writes to `docs/results-quick/` without updating the database. See the [research guide](docs/COHAB_V2.md) for full experiments, optional dependencies and Windows commands.
+For a small synthetic analysis, run `make reproduce-quick` from the repository root. On Windows, you can run the equivalent command from `backend/` with the virtual environment active.
 
-Additional documentation covers [member features](docs/MEMBER_FEATURES.md), [product requirements](docs/COHAB_PRD.md), [engineering decisions](docs/DECISIONS.md) and the [system design](SDD/Cohab_SDD_revised.pdf).
+```powershell
+python -m cohab.analysis.reproduce --source dryrun-memory --quick --no-db-write --out ../docs/results-quick
+```
+
+The [analysis script](backend/cohab/analysis/reproduce.py) creates the local output folder as needed. This run leaves the database unchanged, and Git ignores the generated files.
 
 ## Project team
 

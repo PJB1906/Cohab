@@ -20,7 +20,7 @@ dist/
 *.db
 *.sqlite3
 
-# User-uploaded photos (local-disk storage, Phase 5 — docs/DECISIONS.md)
+# User-uploaded photos
 backend/uploads/
 
 # OS / editor
@@ -30,9 +30,12 @@ Thumbs.db
 # local port override (machine-specific)
 docker-compose.override.yml
 
-# v2: public datasets are not ours to redistribute (D-14.20); quick-run scratch output
+# Local documentation, research results and system design files
+/docs/
+/SDD/
+
+# Public datasets are not redistributed
 data/public/
-docs/results-quick/
 
 # Local coding tools and instructions
 .claude/
@@ -69,6 +72,5 @@ CODEX.md
 .playwright-cli/
 /output/
 /backend/_to_delete/
-/SDD/source_extracted/
 /report_assets/
 /folder_structure.txt

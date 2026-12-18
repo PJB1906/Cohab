@@ -10,6 +10,7 @@ frontend/dist
 .git
 .claude
 .qodo
+docs
 SDD
 report_assets
 folder_structure.txt
