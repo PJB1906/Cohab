@@ -246,6 +246,18 @@ async def serve_frontend(request: Request, call_next):
             return FileResponse(asset, media_type="application/json", headers={"Cache-Control": "no-cache"})
         return Response(status_code=404)
 
+    if request.method in ("GET", "HEAD"):
+        if re.fullmatch(r"/google[A-Za-z0-9_-]+\.html", path):
+            proof = _dist_file(path)
+            if not proof:
+                return Response(status_code=404)
+            return FileResponse(proof, media_type="text/html", headers={"Cache-Control": "no-store"})
+        if path in {"/", "/privacy", "/terms", "/contact", "/delete-account",
+                    "/about", "/community-guidelines", "/safety"}:
+            page = _dist_file("/public-pages/" + (path[1:] or "home") + ".html")
+            if page:
+                return FileResponse(page, media_type="text/html", headers={"Cache-Control": "no-cache"})
+
     wants_page = request.method in ("GET", "HEAD") and "text/html" in request.headers.get("accept", "")
     if wants_page:
         index = FRONTEND_DIST / "index.html"

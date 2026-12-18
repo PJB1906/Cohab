@@ -9,7 +9,7 @@
     "android:release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android-release.ps1",
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "postbuild": "node scripts/optimize-assets.mjs",
+    "postbuild": "node scripts/prerender.mjs && node scripts/optimize-assets.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },

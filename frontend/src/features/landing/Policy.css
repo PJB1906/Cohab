@@ -1,0 +1,68 @@
+.public-links, .policy {
+  color: var(--color-cohab-ink);
+  overflow-wrap: anywhere;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 3rem);
+}
+.public-links, .policy header, .policy header nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem 1.25rem;
+}
+.public-links { padding-block: 1.5rem; border-top: 1px solid var(--color-cohab-border); }
+.policy .public-links { padding-inline: 0; }
+.policy a, .public-links a {
+  color: var(--color-cohab-primary);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.public-links a, .policy nav a, .policy .up, .policy-intro a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: .96rem;
+}
+.policy .cohab-brand { text-decoration: none; }
+.policy a:focus-visible, .public-links a:focus-visible {
+  outline: 3px solid var(--color-cohab-primary);
+  outline-offset: 3px;
+}
+.policy header { justify-content: space-between; padding-block: 1rem; }
+.policy .skip { position: absolute; top: -10rem; background: white; padding: .75rem; }
+.policy .skip:focus { top: 1rem; }
+.policy-intro { padding-block: clamp(2rem,6vw,5rem); }
+.policy-intro span {
+  background: var(--color-cohab-sun);
+  display: inline-block;
+  padding: .4rem .75rem;
+  border-radius: .65rem;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.policy h1.poster { font-size: clamp(2.6rem,8vw,6rem); line-height: 1; margin: 1.25rem 0 1rem; }
+.policy-intro p { font-size: clamp(1.125rem,2vw,1.4rem); line-height: 1.45; max-width: 54ch; }
+.policy-body nav { display: grid; padding-bottom: 2rem; align-self: start; }
+.policy-body nav a { text-decoration: none; color: inherit; line-height: 1.25; }
+.policy-body nav a:hover, .policy a:hover { text-decoration: underline; }
+.policy-body span { font-variant-numeric: tabular-nums; color: var(--color-cohab-primary); font-weight: 750; }
+.policy-body nav a, .policy h2 { gap: .8rem; display: flex; }
+.policy-body strong { margin-bottom: .75rem; }
+.policy article { max-width: 67ch; min-width: 0; font-size: 1.08rem; line-height: 1.68; }
+.policy section { border-top: 1px solid var(--color-cohab-border); padding-block: 1.7rem 1rem; scroll-margin-top: 1rem; }
+.policy h2 { font-size: clamp(1.4rem,3vw,2rem); font-weight: 780; letter-spacing: -.025em; line-height: 1.15; }
+.policy section div, .policy section p, .policy .up { margin-top: .9rem; }
+.policy code { font-size: .95em; }
+@media (min-width: 55rem) {
+  .policy-body { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(0, 2.6fr); gap: 5vw; }
+  .policy-body nav { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; padding: .5rem; }
+}
+@media print {
+  .policy nav, .policy .up, .policy .skip { display: none; }
+  .policy-body { display: block; }
+  .policy, .policy article { max-width: none; padding: 0; font-size: 11pt; color: black; }
+  .policy h2 { break-after: avoid; }
+  .policy-intro { padding-block: 1rem; }
+}

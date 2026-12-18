@@ -1,7 +1,8 @@
-export const coarsePointer = window.matchMedia('(pointer: coarse)')
+export const coarsePointer = import.meta.env.SSR ? { matches: false } : window.matchMedia('(pointer: coarse)')
 
 /** Read at the point of interaction, including after a change in OS settings. */
 export function prefersReducedMotion(): boolean {
+  if (import.meta.env.SSR) return true
   return (
     document.documentElement.dataset.reduce === 'yes' ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches

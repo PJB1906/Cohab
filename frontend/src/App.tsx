@@ -6,6 +6,8 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { useSession } from '@/hooks/useSession'
 import { android } from '@/android'
 
+import { pages } from '@/features/landing/publicInfo'
+const Policy = lazy(() => import('@/features/landing/Policy'))
 const Download = android ? null : lazy(() => import('@/features/landing/Download'))
 
 const Campus = lazy(() => import('@/features/campus/Campus').then((m) => ({ default: m.Campus })))
@@ -96,6 +98,7 @@ export default function App() {
       }
     >
       <Routes>
+        {pages.map(([slug]) => <Route key={slug} path={'/' + slug} element={<Policy page={slug} />} />)}
         {Download && <Route path="/download" element={<Download />} />}
         <Route
           path="/campus"

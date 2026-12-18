@@ -1,3 +1,5 @@
+import { project } from './publicInfo'
+import { PublicLinks } from './PublicLinks'
 import { SitePhoto } from '@/components/SitePhoto'
 import { Link } from 'react-router-dom'
 import { ArrowDown, MessageCircle, ShieldCheck, Smartphone } from 'lucide-react'
@@ -78,9 +80,9 @@ export function Landing({ signedIn }: { signedIn: boolean | undefined }) {
   const action = signedIn ? 'Browse matches' : 'Find my roommate'
   return (
     <div className="min-h-screen bg-cohab-bg text-cohab-ink">
-      <header className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 h-16 sm:h-20 flex items-center gap-3 sm:gap-6">
+      <header className="max-w-[1400px] mx-auto px-3 sm:px-8 lg:px-10 min-h-16 sm:min-h-20 flex flex-wrap items-center gap-2 sm:gap-6">
         <Logo className="max-[420px]:[&>span:last-child]:hidden" />
-        <nav className="hidden lg:flex items-center gap-7 ml-6 text-sm font-semibold text-cohab-muted">
+        <nav className="hidden xl:flex items-center gap-7 ml-6 text-sm font-semibold text-cohab-muted">
           <a href="#how" className="hover:text-cohab-primary">How it works</a>
           <a href="#safety" className="hover:text-cohab-primary">Safety</a>
           <Link to="/study" className="hover:text-cohab-primary">Research study</Link>
@@ -100,13 +102,13 @@ export function Landing({ signedIn }: { signedIn: boolean | undefined }) {
       <section className="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-10 pt-7 pb-12 lg:py-[clamp(3rem,7vh,6rem)] grid lg:grid-cols-[1.06fr_1fr] gap-9 lg:gap-12 items-center">
         <div className="home-intro">
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-cohab-muted">
-            <ShieldCheck aria-hidden className="size-5 text-cohab-primary" /> For verified students
+            <ShieldCheck aria-hidden className="size-5 text-cohab-primary" /> For students aged 18+
           </span>
           <h1 className="poster text-[clamp(48px,14.7vw,88px)] lg:text-[clamp(74px,7.9vw,112px)] leading-[0.92] mt-4">
             Find the one<br />you can<br />live with<span className="text-cohab-primary">.</span>
           </h1>
           <p className="text-[17px] lg:text-[19px] leading-[1.5] text-cohab-muted mt-5 max-w-[40ch]">
-            Find roommates who fit your budget and daily routine. Compare sleep schedules, chores and guest habits before you sign a lease.
+            Cohab helps university students find compatible roommates and rooms that fit their budget and daily routine. Compare sleep schedules, chores and guest habits before you sign a lease.
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-6">
             <Link style={pending} to={destination} className="cohab-press h-14 pl-6 pr-5 rounded-full btn-ink text-base font-bold inline-flex items-center gap-4">
@@ -223,7 +225,7 @@ export function Landing({ signedIn }: { signedIn: boolean | undefined }) {
             {[
               ['Verified only', 'Nobody sees you until their student email is confirmed. Nobody unverified appears in your list.'],
               ['Two yeses', 'Phone numbers are released only after you both agree, separately. Chat warns you if you type contact details.'],
-              ['One tap out', 'Report or block from any match or chat. Reports are reviewed by a person before anything happens.'],
+              ['One tap out', 'Report or block from any match or chat. Safety checks can restrict accounts while moderators review reports.'],
             ].map(([t, b]) => (
               <div key={t} className="bg-cohab-dark-bg p-7 cohab-desktop:p-9">
                 <span className="inline-block w-4 h-4 rounded-[4px] bg-cohab-sun mb-6" />
@@ -264,11 +266,22 @@ export function Landing({ signedIn }: { signedIn: boolean | undefined }) {
         </div>
       </section>
 
+      <section className="max-w-[1100px] mx-auto px-5 pb-8 grid md:grid-cols-2 gap-7 text-base leading-relaxed">
+        <div>
+          <h2 className="poster text-4xl mb-3">Your student email is enough.</h2>
+          <p>Use your institutional email and a Cohab password. We email codes to verify your address and help you reset your password. No Google sign-in or inbox access is needed.</p>
+          <a href="/privacy#gmail" className="inline-block py-3 text-cohab-primary font-bold underline">How Gmail can deliver codes</a>
+        </div>
+        <div>
+          <h2 className="poster text-4xl mb-3">Built by students.</h2>
+          <p>{project} The Cohab Project Team runs this independent pilot.</p>
+        </div>
+      </section>
       <Roofline seed={3} className="block w-full h-[120px] cohab-desktop:h-[170px] -mb-px" />
       <footer className="border-t border-cohab-border">
         <div className="max-w-[1400px] mx-auto px-5 cohab-desktop:px-10 py-8 flex flex-wrap gap-x-6 gap-y-2 items-center text-[13px] text-cohab-subtle">
           <Logo pilot={false} />
-          <span>A CHRIST University M.Sc. Data Science project.</span>
+          <span>Operated by the Cohab Project Team</span>
           <span>Cohab never handles rent, deposits or payments.</span>
           <div className="flex-1" />
           <Link to="/study" className="font-semibold text-cohab-ink hover:underline">
@@ -278,6 +291,7 @@ export function Landing({ signedIn }: { signedIn: boolean | undefined }) {
             Photo credits
           </Link>
         </div>
+        <PublicLinks />
       </footer>
     </div>
   )
