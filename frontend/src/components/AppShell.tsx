@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from '@/hooks/useSession'
 import { Logo } from '@/components/Logo'
-import { ThemeSwitch } from '@/components/ThemeSwitch'
 import { Roofline } from '@/components/Roofline'
 import { ChartColumn, FlaskConical, ShieldCheck } from 'lucide-react'
 import { useThreads } from '@/hooks/useThreads'
@@ -67,7 +66,6 @@ export function AppShell({ children, hideBottomNav }: { children: React.ReactNod
           )}
           <div className="flex-1" />
           {user?.verification_status==='verified'&&<Notifications/>}
-          <ThemeSwitch />
           {user && <AccountMenu user={user} />}
         </div>
       </header>

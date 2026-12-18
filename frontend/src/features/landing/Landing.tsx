@@ -4,7 +4,6 @@ import { ButtonArrow } from '@/components/ui/button'
 import { Chemistry, type ChemistryRow } from '@/components/Chemistry'
 import { Logo } from '@/components/Logo'
 import { Roofline } from '@/components/Roofline'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { cn } from '@/lib/utils'
 
 const DEMO: ChemistryRow[] = [
@@ -83,7 +82,6 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
           <Link to="/study" className="hover:text-cohab-primary">Research study</Link>
         </nav>
         <div className="flex-1" />
-        <ThemeToggle iconOnly className="hidden sm:flex" />
         {!signedIn && (
           <Link to="/login" className="inline-flex items-center h-11 text-sm font-bold underline-offset-4 hover:underline whitespace-nowrap">
             Log in

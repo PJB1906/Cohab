@@ -1,5 +1,4 @@
 import { Logo } from '@/components/Logo'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { CARD_ROWS } from '@/data/studyCards'
 import { OPTIONAL_TIER2_QUESTIONS, REQUIRED_QUESTIONS, type Question } from '@/data/questionnaire'
 import { OptionPill } from '@/components/OptionPill'
@@ -18,7 +17,6 @@ export function StudyShell({ children, step }: { children: React.ReactNode; step
           </span>
           <div className="flex-1" />
           {step && <span className="text-[12.5px] tabular-nums text-cohab-muted">{step}</span>}
-          <ThemeToggle iconOnly />
         </div>
       </header>
       <main className="max-w-[880px] mx-auto px-4 py-6 pb-16">{children}</main>

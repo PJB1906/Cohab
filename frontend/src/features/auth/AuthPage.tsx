@@ -4,7 +4,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginForm } from './LoginForm'
 import { SignUpWizard } from './SignUpWizard'
 import { StepTransition } from '@/components/motion/StepTransition'
-import { ThemeToggle } from '@/components/ThemeToggle'
 
 export function AuthShell({
   children,
@@ -22,14 +21,10 @@ export function AuthShell({
       <AuthStage />
 
       <div
-        className={`relative isolate flex-1 flex flex-col bg-cohab-bg px-4 sm:px-6 pt-3 pb-7 cohab-desktop:px-14 cohab-desktop:justify-start box-border overflow-hidden ${
+        className={`relative isolate flex-1 flex flex-col bg-cohab-bg px-4 sm:px-6 py-7 cohab-desktop:px-14 cohab-desktop:justify-start box-border overflow-hidden ${
           compactTop ? 'cohab-desktop:pt-12' : 'cohab-desktop:pt-20'
         }`}
       >
-        <ThemeToggle
-          iconOnly
-          className="self-end shrink-0 mb-3 cohab-desktop:absolute cohab-desktop:top-8 cohab-desktop:right-8 cohab-desktop:mb-0"
-        />
         <Roofline seed={19} className="absolute inset-x-0 bottom-0 h-[110px] w-full -z-10" />
         {children}
       </div>

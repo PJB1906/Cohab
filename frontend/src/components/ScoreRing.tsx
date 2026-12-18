@@ -14,7 +14,7 @@ export function ScoreRing({
   pct: number
   size?: number
   stroke?: number
-  /** Track colour; override on surfaces that are light in both themes. */
+  /** Override the track colour to suit the surrounding surface. */
   track?: string
   children?: React.ReactNode
 }) {

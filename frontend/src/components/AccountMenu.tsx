@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom'
 import { authApi } from '@/api/auth'
 import { useSetSession } from '@/hooks/useSession'
 import { Avatar } from '@/components/ui/avatar'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import type { UserOut } from '@/api/types'
 import { cn } from '@/lib/utils'
 
@@ -77,10 +76,6 @@ export function AccountMenu({ user }: { user: UserOut }) {
         >
           Profile
         </button>
-        <div className="border-t border-cohab-border-soft py-1.5">
-          <div className="px-4 pt-2 pb-1 text-xs text-cohab-muted font-medium">Appearance</div>
-          <ThemeToggle />
-        </div>
         <button
           type="button"
           role="menuitem"

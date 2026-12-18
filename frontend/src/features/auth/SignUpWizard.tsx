@@ -10,7 +10,6 @@ import { PhotoUpload } from '@/components/PhotoUpload'
 import { Logo } from '@/components/Logo'
 import { OptionRadio } from '@/components/OptionRadio'
 import { StepTransition } from '@/components/motion/StepTransition'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { AuthShell } from './AuthPage'
 import type { Gender, SeekerType } from '@/api/types'
 
@@ -137,9 +136,8 @@ export function SignUpWizard({
     ] as const
     return (
       <div className="min-h-dvh">
-        <header className="mx-auto flex items-center justify-between max-w-[1180px] py-4 px-4 sm:px-6">
+        <header className="mx-auto flex items-center max-w-[1180px] py-4 px-4 sm:px-6">
           <Logo pilot={false} />
-          <ThemeToggle iconOnly />
         </header>
         <StepTransition step="seeker">
           <main className="mx-auto w-full max-w-[860px] px-4 sm:px-6 py-5 sm:py-12">

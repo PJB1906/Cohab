@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useOnboarding } from '@/features/onboarding/OnboardingContext'
 import { Logo } from './Logo'
-import { ThemeSwitch } from './ThemeSwitch'
 import { Dialog } from './ui/dialog'
 import { Button } from './ui/button'
 
@@ -34,7 +33,6 @@ export function OnboardingHeader({ back, listing = false, dirty = false, busy = 
           )}
           <Logo pilot={false} className="max-[376px]:[&>span>span]:hidden" />
           <div className="flex-1" />
-          <ThemeSwitch />
           {editing && (
             <Button size="sm" className="h-11 px-4" disabled={busy || saving || !unsaved || (!listing && !complete)}
               type={listing ? 'submit' : 'button'} form={listing ? 'listing-form' : undefined}

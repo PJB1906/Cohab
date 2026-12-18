@@ -4149,3 +4149,12 @@ Entrance motion uses short distances and leaves controls available
 immediately. Both the device preference and the in-app setting disable
 the new effects. Mobile sheets have a little more travel than desktop
 dialogs to make their bottom edge origin clear.
+
+### D-14.34 Light mode only
+
+The public site, signed-in app and installed web app use the light palette.
+This supersedes the theme controls and automatic switching in D-13.12,
+D-13.17 and D-14.25. Existing theme preferences are ignored. Text size
+and reduced motion still follow the member's accessibility settings.
+Dark artwork, ink buttons and high-contrast banners remain part of the
+light design.

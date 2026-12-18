@@ -4,7 +4,7 @@ import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /** Buttons (D-14.27). The filled variants are "art buttons" (`.btn-ink`,
- * index.css): an ink pill (white in dark mode) with a line drawing of
+ * index.css): an ink pill with a line drawing of
  * rooftops inside that drifts on hover, while a fill grows out of the arrow
  * badge and flips the label colour. They also lean toward the pointer
  * (lib/magnetic.ts). Roles:

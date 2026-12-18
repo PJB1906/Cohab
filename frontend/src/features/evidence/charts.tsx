@@ -1,5 +1,5 @@
 /** Small SVG chart primitives for the evidence page. Colours come from the
- * theme tokens so every chart follows light/dark mode. No chart library:
+ * shared colour tokens for consistency across charts. No chart library:
  * each chart is a few dozen lines and draws exactly what the report needs. */
 import { cn } from '@/lib/utils'
 import type { DataSource } from '@/api/v2'
