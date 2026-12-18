@@ -6,6 +6,7 @@ export function ScoreRing({
   pct,
   size = 104,
   stroke = 9,
+  animate = true,
   track = 'var(--color-cohab-track)',
   children,
 }: {
@@ -13,6 +14,7 @@ export function ScoreRing({
   size?: number
   stroke?: number
   /** Override the track colour to suit the surrounding surface. */
+  animate?: boolean
   track?: string
   children?: React.ReactNode
 }) {
@@ -22,14 +24,14 @@ export function ScoreRing({
   const dash = (Math.max(0, Math.min(100, pct)) / 100) * c
   useEffect(() => {
     const el = arc.current
-    if (el)
+    if (el && animate)
       return whenVisible(el, () => {
         el.animate?.([{ strokeDashoffset: String(c) }, { strokeDashoffset: String(c - dash) }], {
           duration: 520,
           easing: easeOut,
         })
       })
-  }, [c, dash])
+  }, [animate, c, dash])
 
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>

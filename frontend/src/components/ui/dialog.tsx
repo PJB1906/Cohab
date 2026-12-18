@@ -18,6 +18,7 @@ export function Dialog({
   className,
   scrollClassName,
   returnFocusRef,
+  prepared = false,
 }: {
   open: boolean
   onClose: () => void
@@ -27,6 +28,8 @@ export function Dialog({
   scrollClassName?: string
   /** A gallery can change its active trigger while the dialog is open. */
   returnFocusRef?: RefObject<HTMLElement | null>
+  /** Keep a small, already-rendered form laid out but hidden until opened. */
+  prepared?: boolean
 }) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -45,7 +48,7 @@ export function Dialog({
     }
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    panelRef.current?.focus()
+    panelRef.current?.focus({ preventScroll: true })
     function onKey(e: KeyboardEvent) {
       const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]')
       if (dialogs[dialogs.length-1] !== panelRef.current) return
@@ -73,21 +76,22 @@ export function Dialog({
     }
   }, [open, returnFocusRef])
 
-  if (!open) return null
+  if (!open && !prepared) return null
 
   return createPortal(
     <div
-      className="dialog-scrim fixed inset-0 bg-[#0b1033]/55 backdrop-blur-[2px] flex items-end cohab-desktop:items-center justify-center z-50 cohab-desktop:p-4"
+      aria-hidden={!open || undefined}
+      className="dialog-scrim fixed inset-0 bg-[#0b1033]/55 flex items-end cohab-desktop:items-center justify-center z-50 cohab-desktop:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
       <div
         ref={panelRef}
-        role="dialog"
-        aria-modal="true"
+        role={open ? 'dialog' : undefined}
+        aria-modal={open || undefined}
         aria-labelledby={title !== undefined ? titleId : undefined}
-        tabIndex={-1}
+        tabIndex={open ? -1 : undefined}
         className={cn(
           'bg-cohab-card w-full flex flex-col outline-none',
           'rounded-t-2xl max-h-[90dvh]',

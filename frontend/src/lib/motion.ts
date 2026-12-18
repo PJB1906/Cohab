@@ -1,3 +1,5 @@
+export const coarsePointer = window.matchMedia('(pointer: coarse)')
+
 /** Read at the point of interaction, including after a change in OS settings. */
 export function prefersReducedMotion(): boolean {
   return (

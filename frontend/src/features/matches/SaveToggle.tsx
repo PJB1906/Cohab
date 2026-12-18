@@ -4,8 +4,12 @@ import { cn } from '@/lib/utils'
 
 export function SaveToggle({ matchId, className }: { matchId: string; className?: string }) {
   const queryClient = useQueryClient()
-  const { data: saved } = useQuery({ queryKey: ['saved'], queryFn: () => savedApi.list() })
-  const isSaved = saved?.some((s) => s.match.match_id === matchId) ?? false
+  const { data: isSaved = false } = useQuery({
+    queryKey: ['saved'],
+    queryFn: () => savedApi.list(),
+    staleTime: 30_000,
+    select: saved => saved.some(s => s.match.match_id === matchId),
+  })
 
   const mutation = useMutation({
     mutationFn: async () => {

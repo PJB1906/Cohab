@@ -238,6 +238,10 @@ textarea::placeholder {
    --------------------------------------------------------------------------- */
 html { scroll-behavior: smooth; }
 html[data-reduce="yes"] { scroll-behavior: auto; }
+/* Isolate a sheet from the layout and paint of the list behind it. */
+.dialog-scrim { contain: strict; }
+.dialog-scrim[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
+
 .reading-progress { transform-origin: left; transform: scaleX(0); }
 
 /* A visible, on-brand focus ring. The mockups never drew one — but every
@@ -567,10 +571,15 @@ html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-siz
   :root:not([data-reduce="yes"]) {
     --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 
+    @media (pointer: coarse) {
+      [data-reveal-item]:nth-child(-n+2) { animation: cohab-lift-in 165ms var(--ease-ui); }
+    }
     @supports (animation-timeline: scroll()) {
-      .reading-progress {
-        animation: cohab-read linear both;
-        animation-timeline: scroll(root block);
+      @media (pointer: fine) {
+        .reading-progress {
+          animation: cohab-read linear both;
+          animation-timeline: scroll(root block);
+        }
       }
     }
     .gallery-action { transition: scale 150ms var(--ease-ui), background-color 150ms; }
@@ -603,13 +612,12 @@ html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-siz
     .home-photos > div:last-child > span:first-child { animation-delay: 185ms; }
     .home-photos > div:last-child > span:last-child { animation-delay: 285ms; }
 
-    .dialog-scrim { animation: cohab-fade 150ms ease-out; }
-    .dialog-scrim > [role="dialog"] {
-      --entry-distance: 18px;
-      animation: cohab-arrive 240ms var(--ease-ui);
+    .dialog-scrim > [aria-modal="true"] {
+      --entry-distance: 10px;
+      animation: cohab-arrive 175ms var(--ease-ui);
     }
-    @media (min-width: 1220px) {
-      .dialog-scrim > [role="dialog"] { --entry-distance: 8px; }
+    @media (min-width: 1220px) and (pointer: fine) {
+      .dialog-scrim > [aria-modal="true"] { --entry-distance: 6px; }
     }
     .select-popup {
       transform-origin: var(--radix-select-content-transform-origin);
@@ -647,5 +655,6 @@ html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-siz
 
 /* Keep touch scrolling free of continuous background effects. */
 @media (pointer: coarse) {
-  .kenburns, .roof-window { animation: none; }
+  .kenburns, .roof-window, .auth-float { animation: none; }
+  .btn-ink::after { transition: none; }
 }

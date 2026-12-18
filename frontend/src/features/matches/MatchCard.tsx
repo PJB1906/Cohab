@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Pick, Note, Trust, Breakdown, Gallery, Costs } from './DecisionTools'
 import { summary, type Preview } from './previews'
 import { Dialog } from '@/components/ui/dialog'
@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { isGeneratedAvatar } from '@/components/ui/avatar'
 import { ArrowUpRight, Check, MessageCircle, MapPin } from 'lucide-react'
 import { canChatWith } from '@/hooks/useThreads'
+import { coarsePointer } from '@/lib/motion'
 import { ScoreRing } from '@/components/ScoreRing'
 import { SaveToggle } from './SaveToggle'
 import { TierBadge } from './MatchInsightsPanel'
@@ -45,7 +46,7 @@ function Portrait({ item }: { item: MatchListItem }) {
   )
 }
 
-export function MatchCard({
+export const MatchCard = memo(function MatchCard({
   item,
   info,
   picked,
@@ -58,14 +59,14 @@ export function MatchCard({
   info?: Preview
   picked?: boolean
   full?: boolean
-  toggle?: () => void
+  toggle?: (id: string) => void
   saved?: boolean
-  inspect?: () => void
+  inspect?: (id: string) => void
 }) {
   const [expanded, expand] = useState(false)
   const [show, setShow] = useState(false)
   function details() {
-    if (inspect && window.matchMedia('(min-width: 1100px)').matches) inspect()
+    if (inspect && window.matchMedia('(min-width: 1100px)').matches) inspect(item.match_id)
     else setShow(true)
   }
   const pct = scorePercent(item.combined_score)
@@ -102,7 +103,7 @@ export function MatchCard({
             <span className="block text-xs font-medium mt-1">{band} fit</span>
           </div>
           <div className="hidden sm:block text-center">
-            <ScoreRing pct={pct} size={64} stroke={6}>
+            <ScoreRing pct={pct} size={64} stroke={6} animate={!coarsePointer.matches}>
               <span className="font-extrabold text-lg text-cohab-ink">{pct}%</span>
             </ScoreRing>
             <span className="sr-only">{band} fit</span>
@@ -140,7 +141,7 @@ export function MatchCard({
         </p>
       )}
       <div className="flex flex-wrap items-center justify-between mt-auto gap-x-2">
-        {toggle && <Pick name={item.candidate_name} active={!!picked} full={!!full} toggle={toggle} />}
+        {toggle && <Pick name={item.candidate_name} active={!!picked} full={!!full} toggle={() => toggle(item.match_id)} />}
         <button
           aria-expanded={expanded}
           onClick={() => expand(!expanded)}
@@ -194,4 +195,4 @@ export function MatchCard({
       </div>
     </article>
   )
-}
+})

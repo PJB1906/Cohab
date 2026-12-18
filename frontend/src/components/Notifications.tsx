@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Bell, MessageCircle, Users } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api } from '@/api/client'
 import { Dialog } from './ui/dialog'
 import { useThreads } from '@/hooks/useThreads'
 
 type Alert = { id: string; chat: boolean; name: string; at: string; new: boolean }
-export function Notifications() {
+const heartbeatInterval = 10 * 60_000
+
+export function Notifications({ userId }: { userId: string }) {
   const [open, set] = useState(false)
   const { data: threads } = useThreads()
   const alerts = useQuery({
@@ -19,15 +21,48 @@ export function Notifications() {
   const count = alerts.data?.filter((a) => a.new).length ?? 0
   const unread = threads?.filter((t) => t.unread_count > 0) ?? []
   const [failed, error] = useState(false)
+  const client = useQueryClient()
   useEffect(() => {
-    function heartbeat() {
-      if (document.visibilityState === 'visible')
-        api.patch('/member/settings', { heartbeat: true }).catch(() => {})
+    // Route changes remount the header. Reuse the last ping and its in-flight
+    // request for this member instead of writing activity on every navigation.
+    const key = ['heartbeat', userId]
+    let timer: number
+    let disposed = false
+    let sending = false
+    async function heartbeat() {
+      window.clearTimeout(timer)
+      if (document.hidden || disposed || sending) return
+      const last = client.getQueryState(key)?.dataUpdatedAt ?? 0
+      const wait = last + heartbeatInterval - Date.now()
+      if (wait > 0) {
+        timer = window.setTimeout(heartbeat, wait)
+        return
+      }
+      sending = true
+      try {
+        const available = await client.fetchQuery({
+          queryKey: key,
+          queryFn: async () => (await api.patch<{ ai: boolean }>('/member/settings', { heartbeat: true })).ai,
+          gcTime: heartbeatInterval * 2,
+          retry: false,
+        })
+        // Availability is a server flag, not a member preference. Never
+        // overwrite edits to the profile settings with a heartbeat response.
+        if (!disposed) client.setQueryData(['assistant-available'], available)
+      } catch {
+        // Background activity is optional. Assistant can check on demand.
+      }
+      sending = false
+      if (!disposed && !document.hidden) timer = window.setTimeout(heartbeat, heartbeatInterval)
     }
-    heartbeat()
-    const timer = window.setInterval(heartbeat, 600000)
-    return () => window.clearInterval(timer)
-  }, [])
+    void heartbeat()
+    document.addEventListener('visibilitychange', heartbeat)
+    return () => {
+      disposed = true
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', heartbeat)
+    }
+  }, [client, userId])
   return (
     <>
       <button

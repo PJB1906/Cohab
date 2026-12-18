@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MessageCircleQuestion } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@/api/client'
@@ -36,11 +36,20 @@ export function Assistant({
   onDraft?: (text: string) => void
 }) {
   const [open, set] = useState(false)
+  // Only the frequently used search sheet is prepared. Never start a model
+  // request or load settings just because the browser has spare time.
+  const [prepared, prepare] = useState(false)
+  useEffect(() => {
+    if (task !== 'search' || !window.requestIdleCallback) return
+    const idle = window.requestIdleCallback(() => prepare(true))
+    return () => window.cancelIdleCallback(idle)
+  }, [task])
   const [query, enter] = useState('')
   const [title, details] = actions[task]
   const settings = useQuery({
-    queryKey: ['member-settings'],
-    queryFn: () => api.get<{ ai: boolean }>('/member/settings'),
+    queryKey: ['assistant-available'],
+    queryFn: async () => (await api.get<{ ai: boolean }>('/member/settings')).ai,
+    staleTime: 10 * 60_000,
     enabled: open,
   })
   const ai = useMutation({
@@ -73,7 +82,7 @@ export function Assistant({
         <MessageCircleQuestion size={16} />
         {title}
       </button>
-      <Dialog open={open} title={title} onClose={() => set(false)} className="cohab-desktop:max-w-lg">
+      <Dialog open={open} prepared={prepared} title={title} onClose={() => set(false)} className="cohab-desktop:max-w-lg">
         <div className="space-y-4">
           {task === 'search' && (
             <label className="block font-medium text-sm">
@@ -90,7 +99,7 @@ export function Assistant({
               </span>
             </label>
           )}
-          {settings.data?.ai ? (
+          {settings.data ? (
             <p className="text-[13px] leading-relaxed text-cohab-muted">
               {details} Check the suggestions before using them.
             </p>
@@ -114,7 +123,7 @@ export function Assistant({
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              disabled={!settings.data?.ai || (task === 'search' && !query.trim())}
+              disabled={!settings.data || (task === 'search' && !query.trim())}
               loading={ai.isPending}
               onClick={() => ai.mutate()}
             >

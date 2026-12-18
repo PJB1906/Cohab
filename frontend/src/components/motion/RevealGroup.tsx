@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { enter, prefersReducedMotion } from '@/lib/motion'
+import { coarsePointer, enter, prefersReducedMotion } from '@/lib/motion'
 
 /** Observe a list as a group. Retained cards stay visible when filters change.
  * Only a newly visible card gets an entrance, and a fast scroll never has
@@ -18,6 +18,9 @@ export function RevealGroup({
 
   useEffect(() => {
     if (!ref.current || prefersReducedMotion() || !('IntersectionObserver' in window)) return
+    // On touch devices CSS animates the leading cards once. Scrolling
+    // through the rest of the list needs no observer or animation setup.
+    if (coarsePointer.matches) return
     const observer = new IntersectionObserver((entries) => {
       let index = 0
       for (const entry of entries) {

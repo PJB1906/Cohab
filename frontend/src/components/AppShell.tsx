@@ -65,7 +65,7 @@ export function AppShell({ children, hideBottomNav }: { children: React.ReactNod
             </nav>
           )}
           <div className="flex-1" />
-          {user?.verification_status==='verified'&&<Notifications/>}
+          {user?.verification_status==='verified'&&<Notifications userId={user.id} />}
           {user && <AccountMenu user={user} />}
         </div>
       </header>

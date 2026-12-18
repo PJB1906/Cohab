@@ -3,7 +3,7 @@ import { Breakdown, Compare, Skeletons, UndoPass } from './DecisionTools'
 import { usePreviews } from './previews'
 import { Discover } from './Discover'
 import type { SearchResult } from '@/components/Assistant'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/hooks/useSession'
@@ -128,6 +128,15 @@ export function MatchList() {
   const previews = usePreviews(data??[])
   const picked = (data??[]).filter(item=>selection.includes(item.match_id))
   const remove = (id:string) => setSelection(list=>list.filter(x=>x!==id))
+  // Keep card props stable while the filter sheet or a desktop preview changes.
+  const togglePick = useCallback((id: string) => {
+    setSelection(previous => {
+      if (previous.includes(id)) return previous.filter(value => value !== id)
+      const active = (data ?? []).filter(item => previous.includes(item.match_id))
+      if (active.length >= 3) return previous
+      return [...active.map(item => item.match_id), id]
+    })
+  }, [data])
   const [showFilters, setShowFilters] = useState(false)
   const [showInsights, setShowInsights] = useState(false)
   // Keep choices in memory across visits to a match or chat. Logout clears the cache.
@@ -410,10 +419,17 @@ export function MatchList() {
           {profilePrompt}
           <div className={cn(current && 'min-[1100px]:grid min-[1100px]:grid-cols-2 gap-4 items-start')}>
             <RevealGroup className={cn('grid grid-cols-1 gap-4',!current && 'cohab-desktop:grid-cols-2')} runKey={runKey}>
-              {filtered.map(item => <MatchCard key={item.match_id} item={item} info={previews.data?.[item.match_id]}
-                picked={selection.includes(item.match_id)} full={picked.length>=3}
-                toggle={()=>selection.includes(item.match_id)?remove(item.match_id):setSelection([...picked.map(m=>m.match_id),item.match_id])}
-                inspect={()=>inspect(item.match_id)}/>)}
+              {filtered.map(item => (
+                <MatchCard
+                  key={item.match_id}
+                  item={item}
+                  info={previews.data?.[item.match_id]}
+                  picked={selection.includes(item.match_id)}
+                  full={picked.length >= 3}
+                  toggle={togglePick}
+                  inspect={inspect}
+                />
+              ))}
             </RevealGroup>
             {current && <aside key={current.match_id} className="cohab-expand hidden min-[1100px]:block sticky top-[132px] max-h-[calc(100dvh-150px)] overflow-auto surface rounded-[22px] p-5">
               <div className="flex justify-between gap-4 items-center mb-3">
