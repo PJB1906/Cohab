@@ -8,7 +8,7 @@ import gsap from 'gsap'
  * transform GSAP writes here. */
 export function installMagnetic(): void {
   if (typeof window === 'undefined') return
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if ((document.documentElement.dataset.reduce === 'yes' || window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return
   if (!window.matchMedia('(pointer: fine)').matches) return
 
   type Mover = { x: (v: number) => void; y: (v: number) => void }

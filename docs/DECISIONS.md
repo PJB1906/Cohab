@@ -4074,3 +4074,52 @@ before either action is available.
 Match filters and sorting stay in the member’s in-memory query cache during
 short trips to other screens. The date filter compares the member’s move-in
 date to a room’s availability or a fellow seeker’s move-in date.
+
+### D-14.30 Comparing matches and planning together
+
+Members can compare up to three current matches or saved matches. Daily
+picks rotate among the top six results. Habit bars use the lower directional
+score. The existing ranking formula stays in charge. Saved scores are
+snapshots and can differ from a fresh recommendation.
+
+Only an open match can share a plan. Both participants see selections, and
+each controls their own. Searching together requires two seekers to opt in.
+A suggested viewing is confirmed only when both select the same time.
+Contact exchange stays separate. Only the original member can undo an early
+dismissal within 30 seconds. Safety decisions and closed chats stay closed.
+
+Activity and push are off by default. The pilot uses area-level locations,
+optional moderator review and a 30-day listing confirmation window. Members
+choose when to use Groq. See [Member tools](MEMBER_FEATURES.md) for setup,
+data boundaries and pilot limits.
+
+### D-14.31 Campus groups and the household board
+
+PRD §4 places groups of three or four after the original pilot. They are
+now an optional Campus feature. Communities are institution-specific polls.
+Membership is visible by name only to mutual matches in the same community.
+Other students see counts. A vote can be changed or withdrawn. Small totals
+may still let other members infer a vote.
+
+A group requires opt-in from every member, mutual interest for every pair,
+and current Stage 1 eligibility (Matching Spec §2). A blocked relationship
+between any two peers rules out the group. Display the lowest saved pair
+score and the intersection of per-person budgets. This deliberately keeps
+the pair score unchanged. For the pilot, consider the closest 20 eligible
+mutual connections and show five suggestions per size plus groups with
+existing choices. Each person can choose one group. No group chat or new
+contact permission is created.
+
+Cohabiting pairs (PRD §8.2) have a Household panel in chat. The pair can
+claim chores and track equally split whole-rupee bills. Only the payer
+can settle, reopen or remove an entry. The pilot keeps up to 100 bills per
+pair and accepts up to ₹10,000,000 per entry. No payments are processed.
+These limits and the equal split are implementation choices.
+
+Groq may select the order and phrasing of mutually agreed terms from a
+closed list. The server drops extra terms and supplies missing ones from
+the same list. The member can still edit the result before sharing it.
+
+Moderation decisions apply to the version in the queue. A replacement
+ID changes the fingerprint of the encrypted image. A listing edit changes
+the listing timestamp. Stale decisions fail and require a fresh review.

@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
-import { Bookmark, MessageCircle, UserRound, Users } from 'lucide-react'
+import { Bookmark, MessageCircle, UserRound, Users, GraduationCap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const tabs = [
   { to: '/matches', label: 'Matches', Icon: Users },
   { to: '/saved', label: 'Saved', Icon: Bookmark },
   { to: '/chats', label: 'Chats', Icon: MessageCircle },
+  { to: '/campus', label: 'Campus', Icon: GraduationCap },
   { to: '/profile', label: 'Profile', Icon: UserRound },
 ]
 
@@ -14,7 +15,7 @@ export function MemberNav({ active, unread, mobile = false }: { active: string; 
     <nav aria-label="Main" className={mobile
       ? 'cohab-desktop:hidden fixed inset-x-0 bottom-0 z-40 border-t border-cohab-border bg-cohab-card/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]'
       : 'hidden cohab-desktop:block ml-4'}>
-      <div className={mobile ? 'grid grid-cols-4 max-w-md mx-auto px-2 py-1.5' : 'flex gap-1'}>
+      <div className={mobile ? 'grid grid-cols-5 max-w-lg mx-auto px-1 py-1.5' : 'flex gap-1'}>
         {tabs.map(({ to, label, Icon }) => {
           const selected = active === to
           const count = to === '/chats' ? unread : 0
@@ -26,7 +27,7 @@ export function MemberNav({ active, unread, mobile = false }: { active: string; 
               aria-current={selected ? 'page' : undefined}
               className={cn(
                 'cohab-press flex items-center justify-center font-bold transition-colors',
-                mobile ? 'flex-col gap-1 rounded-2xl text-[12px] h-[52px]' : 'rounded-full gap-2 text-sm px-3.5 h-10',
+                mobile ? 'flex-col gap-1 rounded-2xl text-[12px] max-[350px]:text-[11px] h-[52px]' : 'rounded-full gap-2 text-sm px-2 min-[1360px]:px-3.5 h-10',
                 selected ? 'bg-cohab-tint text-cohab-primary' : 'text-cohab-muted hover:bg-cohab-row-tint hover:text-cohab-ink',
               )}
             >

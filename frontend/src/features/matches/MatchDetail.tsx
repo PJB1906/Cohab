@@ -1,3 +1,5 @@
+import { Gallery, Costs } from './DecisionTools'
+import { Assistant } from '@/components/Assistant'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -30,6 +32,7 @@ export function MatchDetail() {
   // ever painted (found live: the dialog vanished the instant Submit was
   // clicked, no success state visible).
   const [feedbackTarget, setFeedbackTarget] = useState<PendingFeedbackOut | null>(null)
+  const [celebrate, setCelebrate] = useState(false)
   const [showReject, setShowReject] = useState(false)
 
   const { data, isLoading, error } = useQuery({
@@ -51,6 +54,7 @@ export function MatchDetail() {
   const interestMutation = useMutation({
     mutationFn: () => matchesApi.expressInterest(matchId!),
     onSuccess: (res) => {
+      if (res.state==='mutual') setCelebrate(true)
       queryClient.setQueryData(['match', matchId], (prev: typeof data) =>
         prev ? { ...prev, state: res.state, you_expressed_interest: true } : prev,
       )
@@ -230,6 +234,11 @@ export function MatchDetail() {
           </div>
         </section>
 
+        {celebrate && <div role="status" className="match-celebration p-5 bg-cohab-sun text-cohab-on-sun rounded-2xl mt-4 flex flex-wrap items-center gap-4">
+          <strong>It’s mutual! You and {firstName} can chat now.</strong>
+          <Link className="underline font-bold" to={'/matches/'+matchId+'/chat'}>Say hello</Link>
+        </div>}
+        <div className="mt-4"><Assistant task="summary" mid={matchId}/></div>
         {/* Listing card */}
         {data.listing && (
           <Reveal className="surface rounded-[28px] p-5 cohab-desktop:p-8 mt-4">
@@ -241,30 +250,12 @@ export function MatchDetail() {
               Rent and dates below are the values used as your hard constraints — not a preference they stated.
             </p>
 
-            {data.listing.photos.length > 0 && (
-              <>
-                {/* Desktop: 3-up equal-height row */}
-                <div className="hidden cohab-desktop:grid grid-cols-[2fr_1fr_1fr] gap-2.5 h-[180px] mb-5">
-                  {data.listing.photos.slice(0, 3).map((url) => (
-                    <div key={url} className="min-w-0 min-h-0 overflow-hidden rounded-xl">
-                      <img src={url} alt="" className="w-full h-full object-cover" />
-                    </div>
-                  ))}
-                </div>
-                {/* Mobile: one big + up to two stacked small, per s8's collage grid */}
-                <div className="cohab-desktop:hidden grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-0.5 h-40 mb-4 rounded-xl overflow-hidden">
-                  <img src={data.listing.photos[0]} alt="" className="min-w-0 w-full h-full object-cover" />
-                  {data.listing.photos.length > 1 && (
-                    <div className="grid grid-rows-[1fr_1fr] gap-0.5">
-                      {data.listing.photos.slice(1, 3).map((url) => (
-                        <img key={url} src={url} alt="" className="min-w-0 w-full h-full object-cover" />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-
+            {data.listing.verified && <p className="text-sm font-bold text-cohab-primary mb-2">Listing reviewed</p>}
+            {data.listing.description && <p className="text-base mb-4 whitespace-pre-line break-words">{data.listing.description}</p>}
+            {data.listing.campus_km!=null && <p className="text-sm mb-3">About {data.listing.campus_km} km from campus · reported by the host</p>}
+            <Gallery photos={data.listing.photos}/>
+            <Costs monthly={data.listing.rent_per_person} deposit={data.listing.deposit}/>
+            <div className="h-4"/>
             <FactsGrid
               columns={2}
               className="cohab-desktop:hidden"
@@ -370,7 +361,7 @@ export function MatchDetail() {
         />
       )}
       {showReject && (
-        <RejectConfirmDialog
+        <RejectConfirmDialog reversible={['suggested','viewed','interested'].includes(data.state)}
           matchId={matchId!}
           candidateId={data.candidate_id}
           candidateName={data.candidate_name}

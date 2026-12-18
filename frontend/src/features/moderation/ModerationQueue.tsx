@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { ReviewQueue } from '../profile/MemberSettings'
 import { moderationApi } from '@/api/moderation'
 import { Avatar } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/input'
@@ -118,6 +119,7 @@ export function ModerationQueue() {
           fills it with the summary a moderator actually opens this screen
           for, derived from the same payload the table renders. Collapses to a
           single column below the desktop breakpoint. */}
+      <ReviewQueue/>
       <div className="max-w-[1800px] mx-auto px-6 py-[22px] pb-[60px] grid gap-6 items-start grid-cols-1 cohab-desktop:grid-cols-[minmax(0,1fr)_420px]">
         <div className="surface rounded-[22px] overflow-hidden">
           <div className="px-5 py-4 border-b border-cohab-border flex items-center gap-2.5 flex-wrap">

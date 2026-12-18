@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { Sparkles } from 'lucide-react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { api } from '@/api/client'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
+import { Dialog } from './ui/dialog'
+
+const actions = {
+  summary: ['Explain our fit', 'Only saved habit scores are sent.'],
+  coach: ['Suggest questions', 'Only saved habit scores are sent.'],
+  search: ['Ask Cohab', 'Only your search text is sent. Leave out names and contact details.'],
+  agreement: ['Draft house rules', 'Only terms you both selected are sent.'],
+  listing: ['Draft room description', 'Only rent, deposit, room type and amenities are sent.'],
+}
+export type SearchResult = { ids: string[]; filters: Record<string, string | number> }
+export function Assistant({
+  task,
+  mid,
+  ids,
+  listing,
+  onSearch,
+  onDraft,
+}: {
+  task: keyof typeof actions
+  mid?: string
+  ids?: string[]
+  listing?: unknown
+  onSearch?: (results: SearchResult) => void
+  onDraft?: (text: string) => void
+}) {
+  const [open, set] = useState(false)
+  const [query, enter] = useState('')
+  const [title, details] = actions[task]
+  const settings = useQuery({
+    queryKey: ['member-settings'],
+    queryFn: () => api.get<{ ai: boolean }>('/member/settings'),
+    enabled: open,
+  })
+  const ai = useMutation({
+    mutationFn: () =>
+      api.post<SearchResult & { text?: string }>('/member/assist', {
+        task,
+        mid,
+        ids,
+        listing,
+        query,
+        consent: true,
+      }),
+    onSuccess: (result) => {
+      if (onSearch) {
+        onSearch(result)
+        set(false)
+      }
+    },
+  })
+  return (
+    <>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 text-cohab-primary bg-cohab-tint rounded-full px-3 min-h-11 text-sm font-bold hover:underline"
+        onClick={() => {
+          ai.reset()
+          set(true)
+        }}
+      >
+        <Sparkles size={16} />
+        {title}
+      </button>
+      <Dialog open={open} title={title} onClose={() => set(false)} className="cohab-desktop:max-w-lg">
+        <div className="space-y-4">
+          {task === 'search' && (
+            <label className="block font-medium text-sm">
+              Search your current matches
+              <Input
+                className="mt-2"
+                placeholder="Quiet, vegetarian, under ₹12,000"
+                maxLength={250}
+                value={query}
+                onChange={(e) => enter(e.target.value)}
+              />
+              <span className="block text-xs mt-2">
+                Try rent, area, room type, diet, noise, bedtime or campus distance. “Near campus” uses 3 km.
+              </span>
+            </label>
+          )}
+          {settings.data?.ai ? (
+            <p className="text-sm">This uses Groq AI. {details} Review suggestions before using them.</p>
+          ) : (
+            <p className="text-sm" role="status">
+              {settings.isLoading
+                ? 'Checking availability…'
+                : settings.isError
+                  ? 'Unable to check availability. Try again later.'
+                  : 'Groq is not configured on this server.'}
+            </p>
+          )}
+          {ai.error && (
+            <p role="alert" className="text-sm text-cohab-accent">
+              {ai.error.message}
+            </p>
+          )}
+          {ai.data?.text && (
+            <p className="rounded-xl bg-cohab-bg p-4 whitespace-pre-line text-sm break-words">{ai.data.text}</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              disabled={!settings.data?.ai || (task === 'search' && !query.trim())}
+              loading={ai.isPending}
+              onClick={() => ai.mutate()}
+            >
+              {ai.data ? 'Try again' : 'Send to Groq'}
+            </Button>
+            {ai.data?.text && onDraft && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  onDraft(ai.data!.text!)
+                  set(false)
+                }}
+              >
+                Use draft
+              </Button>
+            )}
+          </div>
+        </div>
+      </Dialog>
+    </>
+  )
+}

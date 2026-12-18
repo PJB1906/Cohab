@@ -97,6 +97,8 @@ export interface ProfileOut {
 }
 
 export interface ListingUpsertRequest {
+  campus_km?: number | null
+  description?: string | null
   locality: string
   rent_per_person: number
   deposit: number
@@ -107,7 +109,11 @@ export interface ListingUpsertRequest {
   current_housemates?: number
 }
 
-export interface ListingOut extends ListingUpsertRequest {}
+export interface ListingOut extends ListingUpsertRequest {
+  available: boolean
+  confirmed_at: string
+  review_status?: string | null
+}
 
 export interface MatchListItem {
   match_id: string
@@ -148,6 +154,9 @@ export interface ExplanationCard {
 }
 
 export interface MatchListingSummary {
+  campus_km?: number | null
+  verified?: boolean
+  description?: string | null
   locality: string
   rent_per_person: number
   deposit: number
@@ -207,6 +216,10 @@ export interface ChatThreadSummary {
 }
 
 export interface ChatMessage {
+  pinned: boolean
+  reply_id?: string | null
+  media_type?: string | null
+  reactions: Record<string,string>
   id: string
   sender_id: string
   body: string

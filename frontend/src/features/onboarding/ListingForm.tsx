@@ -1,3 +1,4 @@
+import { Assistant } from '@/components/Assistant'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { OnboardingHeader } from '@/components/OnboardingHeader'
@@ -58,6 +59,8 @@ function ListingEditor({ listing }: { listing: ListingOut | null }) {
   const client = useQueryClient()
   const { editing } = useOnboarding()
   const [initial, setInitial] = useState(() => ({
+    km: String(listing?.campus_km??''),
+    description: listing?.description??'',
     locality: listing?.locality ?? '',
     rent: String(listing?.rent_per_person ?? ''),
     deposit: String(listing?.deposit ?? ''),
@@ -90,6 +93,8 @@ function ListingEditor({ listing }: { listing: ListingOut | null }) {
     setError('')
     try {
       const result = await listingApi.put({
+        campus_km: draft.km?Number(draft.km):null,
+        description: draft.description.trim(),
         locality: draft.locality.trim(),
         rent_per_person: Number(draft.rent),
         deposit: Number(draft.deposit),
@@ -146,6 +151,8 @@ function ListingEditor({ listing }: { listing: ListingOut | null }) {
                     <Input id="housemates" required type="number" min="0" inputMode="numeric" value={draft.housemates} onChange={e => update({ housemates: e.target.value })} />
                   </div>
                 </div>
+                <Label className="mt-4" htmlFor="km">Approximate distance from campus (km, optional)</Label>
+                <Input id="km" type="number" inputMode="decimal" step="0.1" min="0" max="500" value={draft.km} onChange={e=>update({km:e.target.value})}/>
                 <fieldset className="mt-5">
                   <legend className="text-sm font-semibold mb-2">Room type</legend>
                   <div className="flex flex-wrap gap-2">
@@ -181,6 +188,14 @@ function ListingEditor({ listing }: { listing: ListingOut | null }) {
                       }} />
                   ))}
                 </div>
+              </section>
+              <section className="surface rounded-[22px] p-5 sm:p-6 min-w-0 lg:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <label htmlFor="description" className="font-bold">Room description</label>
+                  {Number(draft.rent)>0 && draft.deposit!=='' && <Assistant task="listing" listing={{rent:Number(draft.rent),deposit:Number(draft.deposit),room:draft.room,amenities:draft.amenities}} onDraft={description=>update({description:description.slice(0,800)})}/>}
+                </div>
+                <textarea id="description" maxLength={800} placeholder="Describe the room, shared spaces and what’s included. Leave out exact addresses and phone numbers." className="text-base w-full rounded-xl bg-cohab-bg p-3 min-h-28 border border-cohab-border" value={draft.description} onChange={e=>update({description:e.target.value})}/>
+                <p className="text-xs mt-2">Optional · {draft.description.length}/800. Editing a listing resets its review status.</p>
               </section>
             </fieldset>
             {saved && <p role="status" className="text-sm text-cohab-primary mt-4">Listing saved</p>}

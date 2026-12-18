@@ -220,14 +220,23 @@ def load_decisions(session: Session, user_id: uuid.UUID) -> list[Decision]:
     from cohab.models import MatchScore, MatchStateEvent
 
     rows = session.execute(
-        select(MatchStateEvent.to_state, MatchStateEvent.from_state, MatchScore)
+        select(MatchStateEvent.to_state, MatchStateEvent.from_state, MatchScore, MatchStateEvent.event_metadata)
         .join(MatchScore, MatchScore.id == MatchStateEvent.match_score_id)
         .where(MatchStateEvent.actor_id == user_id)
-        .where(MatchStateEvent.to_state.in_(("interested", "mutual", "rejected")))
         .order_by(MatchStateEvent.at)
     ).all()
     seen: dict[uuid.UUID, Decision] = {}
-    for to_state, from_state, ms in rows:
+    before_pass = {}
+    for to_state, from_state, ms, meta in rows:
+        if meta.get("undo"):
+            seen.pop(ms.id, None)
+            if ms.id in before_pass:
+                seen[ms.id] = before_pass.pop(ms.id)
+            continue
+        if to_state not in ("interested", "mutual", "rejected"):
+            continue
+        if to_state == "rejected" and ms.id in seen:
+            before_pass[ms.id] = seen[ms.id]
         if to_state == "rejected" and from_state not in PRE_CHAT_STATES:
             continue
         side = "sim_a" if ms.user_id_a == user_id else "sim_b"

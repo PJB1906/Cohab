@@ -18,3 +18,5 @@ python-multipart==0.0.20
 boto3==1.35.99
 # Runtime, not just tests: services/otp.py sends OTP email through it.
 httpx==0.28.1
+pillow>=12.1,<13
+pywebpush==2.5.0

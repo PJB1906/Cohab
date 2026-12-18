@@ -26,6 +26,7 @@ class SavedMatch(Base, UUIDPKMixin, CreatedAtMixin):
 
     # The person who saved it — not necessarily user_id_a/user_id_b's
     # ordering on match_score, just whichever party bookmarked it.
+    note: Mapped[str | None] = mapped_column(deferred=True)
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("user.id"), nullable=False
     )

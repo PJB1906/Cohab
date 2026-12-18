@@ -13,6 +13,8 @@ from starlette.responses import FileResponse, JSONResponse, Response
 
 from cohab.api.analytics import router as analytics_router
 from cohab.api.auth import router as auth_router
+from cohab.api.member import router as member_router
+from cohab.api.campus import router as campus_router
 from cohab.api.chat import router as chat_router
 from cohab.api.evidence import router as evidence_router
 from cohab.api.feedback import router as feedback_router
@@ -125,6 +127,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Cohab", lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(member_router)
+app.include_router(campus_router)
 app.include_router(chat_router)
 app.include_router(profile_router)
 app.include_router(listing_router)

@@ -12,7 +12,7 @@ if (typeof document !== 'undefined') {
   const reduce =
     typeof window !== 'undefined' &&
     window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    (document.documentElement.dataset.reduce === 'yes' || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   if (!reduce) document.documentElement.dataset.motion = 'on'
 }
 
@@ -56,7 +56,7 @@ export const MOTION = {
  * "final state, immediately" rather than to a shorter animation. */
 export function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return (document.documentElement.dataset.reduce === 'yes' || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 }
 
 /** Stagger that shrinks as the group grows, so total time stays bounded. */

@@ -143,6 +143,8 @@ def _load_pool(session: Session, exclude_user_id: uuid.UUID) -> list[Candidate]:
     for user in session.scalars(stmt).all():
         if user.preference_profile is None:
             continue
+        if user.seeker_type == "has_place" and user.listing and not user.listing.available:
+            continue
         pool.append(Candidate.from_orm(user, user.preference_profile, user.listing))
     return pool
 
@@ -344,7 +346,7 @@ class MatchesService:
         """`log_exposure=False` is for batch callers (recompute) whose reads
         are not impressions anyone saw."""
         subject = _load_candidate(self.session, subject_user.id)
-        if subject is None:
+        if subject is None or (subject_user.seeker_type == "has_place" and subject_user.listing and not subject_user.listing.available):
             return []
         pool = _load_pool(self.session, subject_user.id)
 

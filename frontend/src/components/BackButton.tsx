@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 
-const NO_BACK_ROUTES = new Set(['/matches', '/login', '/chats', '/profile', '/saved'])
+const NO_BACK_ROUTES = new Set(['/matches', '/login', '/chats', '/profile', '/saved', '/campus'])
 
 /** Browser-history back, top-left of the shell. Hidden on the app's root
  * screens (the main match list, the login/signup screen) where there's

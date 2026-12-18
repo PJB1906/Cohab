@@ -6,6 +6,7 @@ import { ThemeSwitch } from '@/components/ThemeSwitch'
 import { Roofline } from '@/components/Roofline'
 import { ChartColumn, FlaskConical, ShieldCheck } from 'lucide-react'
 import { useThreads } from '@/hooks/useThreads'
+import { Notifications } from './Notifications'
 import { MemberNav } from '@/components/BottomNav'
 import { BackButton } from '@/components/BackButton'
 import { AccountMenu } from '@/components/AccountMenu'
@@ -16,7 +17,7 @@ import { cn } from '@/lib/utils'
 function navLinkClass({ isActive }: { isActive: boolean }) {
   // Daylight nav (D-14.24): the active section is a cobalt-tinted pill.
   return cn(
-    'cohab-press h-9 px-3.5 rounded-full inline-flex items-center gap-2 text-[14px] font-bold transition-colors [&>svg]:size-[16px]',
+    'cohab-press h-9 px-2 min-[1360px]:px-3.5 rounded-full inline-flex items-center gap-2 text-[14px] font-bold transition-colors [&>svg]:size-[16px]',
     isActive ? 'bg-cohab-tint text-cohab-primary' : 'text-cohab-muted hover:bg-cohab-tint hover:text-cohab-ink',
   )
 }
@@ -44,7 +45,7 @@ export function AppShell({ children, hideBottomNav }: { children: React.ReactNod
       <Roofline className="fixed inset-x-0 bottom-0 h-[130px] cohab-desktop:h-[170px] w-full -z-10" />
       <header className={cn(hideBottomNav && 'hidden cohab-desktop:block', "sticky top-0 z-40 bg-cohab-card/80 backdrop-blur-xl backdrop-saturate-150 border-b border-cohab-border-soft")}>
         <ScrollProgress />
-        <div className="max-w-[1440px] mx-auto px-4 cohab-desktop:px-6 h-14 cohab-desktop:h-[60px] flex items-center gap-3 cohab-desktop:gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 cohab-desktop:px-6 h-14 cohab-desktop:h-[60px] flex items-center gap-1.5 sm:gap-3 cohab-desktop:gap-2 min-[1360px]:gap-4">
           <BackButton pathname={pathname} />
           {/* The wordmark is the app's "home" affordance on both breakpoints —
               it goes to /matches, which is what "/" redirects to (App.tsx). */}
@@ -53,7 +54,7 @@ export function AppShell({ children, hideBottomNav }: { children: React.ReactNod
             aria-label="Cohab — go to your matches"
             className="flex items-center gap-6 cohab-desktop:gap-[34px] transition-opacity hover:opacity-70 cohab-press"
           >
-            <Logo className="max-[420px]:[&>span:last-child]:hidden" />
+            <Logo className="max-[460px]:[&>span:last-child]:hidden max-[390px]:[&>span>span]:hidden" />
           </Link>
           <MemberNav active={active} unread={unread} />
           {user?.is_moderator && (
@@ -73,6 +74,7 @@ export function AppShell({ children, hideBottomNav }: { children: React.ReactNod
             </nav>
           )}
           <div className="flex-1" />
+          {user?.verification_status==='verified'&&<Notifications/>}
           <ThemeSwitch />
           {user && <AccountMenu user={user} />}
         </div>

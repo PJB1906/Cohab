@@ -8,6 +8,7 @@ import { AppShell } from '@/components/AppShell'
 import { PageBanner } from '@/components/PageBanner'
 import { ProfileSummaryRail } from './ProfileSummaryRail'
 import { AccountPanel } from './AccountPanel'
+import { MemberSettings, Availability } from './MemberSettings'
 import { ListingPanel } from './ListingPanel'
 import { Eyebrow } from '@/components/Eyebrow'
 import { cn } from '@/lib/utils'
@@ -214,7 +215,7 @@ export function ProfilePage() {
         {/* Full listing detail rather than an "Added" row (D-13.9) — the
             `listing` query already ran above, so this costs no extra call. */}
         {user.seeker_type === 'has_place' && (
-          listing !== undefined ? <ListingPanel listing={listing} /> :
+          listing !== undefined ? <><ListingPanel listing={listing} />{listing && <Availability listing={listing}/>}</> :
           listingQuery.isError ? (
             <p className="p-4" role="alert">Couldn’t load your listing. <button onClick={() => listingQuery.refetch()} className="text-cohab-primary font-bold h-11">Try again</button></p>
           ) : <p role="status" className="p-4">Loading your listing…</p>
@@ -223,6 +224,7 @@ export function ProfilePage() {
         {/* Privacy and safety */}
         <div className="mt-2 cohab-desktop:bg-cohab-card cohab-desktop:border cohab-desktop:border-cohab-border cohab-desktop:rounded-[18px] cohab-desktop:p-7">
           <Eyebrow className="mb-3">Privacy and safety</Eyebrow>
+          {isVerified&&<MemberSettings/>}
 
           {/* Phone number is edited in the account panel above; this row is
               the privacy explanation for it, not a second control. */}

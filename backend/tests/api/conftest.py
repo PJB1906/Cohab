@@ -85,6 +85,17 @@ def _force_console_otp(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(auth_api, "get_otp_sender", ConsoleOTPSender)
 
 
+@pytest.fixture(autouse=True)
+def _keep_integrations_local(monkeypatch: pytest.MonkeyPatch, tmp_path):
+    """A developer's .env must never send test photos, push events or AI requests."""
+    from cohab.services import storage
+
+    monkeypatch.setattr(storage, "R2_ENDPOINT_URL", None)
+    monkeypatch.setattr(storage, "UPLOAD_DIR", tmp_path)
+    for key in ("GROQ_API_KEY", "VAPID_PRIVATE_KEY", "VAPID_PUBLIC_KEY", "VAPID_SUBJECT"):
+        monkeypatch.delenv(key, raising=False)
+
+
 @pytest.fixture()
 def db_session() -> Generator[Session, None, None]:
     connection = _engine.connect()

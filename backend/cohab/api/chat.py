@@ -26,7 +26,8 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 
 
 def _to_message_out(m: ChatMessage) -> MessageOut:
-    return MessageOut(id=m.id, sender_id=m.sender_id, body=m.body, created_at=m.created_at, is_read=m.is_read)
+    return MessageOut(id=m.id, sender_id=m.sender_id, body=m.body, created_at=m.created_at, is_read=m.is_read,
+                      reply_id=m.reply_id, reactions=m.reactions or {}, pinned=m.pinned, media_type=m.media_type)
 
 
 @router.get("/threads")
@@ -65,7 +66,7 @@ def send_message(
     db: Session = Depends(get_db),
 ) -> MessageOut:
     try:
-        message = ChatService(db).send_message(user, match_id, body.body, confirm=body.confirm)
+        message = ChatService(db).send_message(user, match_id, body.body, confirm=body.confirm, reply_id=body.reply_id)
     except MatchNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such match")
     except NotAParty:

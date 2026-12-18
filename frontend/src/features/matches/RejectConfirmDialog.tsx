@@ -26,11 +26,13 @@ const REASONS: [RejectionReason, string][] = [
 export function RejectConfirmDialog({
   matchId,
   candidateId,
+  reversible,
   candidateName,
   onClose,
 }: {
   matchId: string
   candidateId: string
+  reversible?: boolean
   candidateName: string
   onClose: () => void
 }) {
@@ -48,7 +50,7 @@ export function RejectConfirmDialog({
       queryClient.invalidateQueries({ queryKey: ['me', 'taste'] })
       queryClient.invalidateQueries({ queryKey: ['threads'] })
       queryClient.invalidateQueries({ queryKey: ['saved'] })
-      navigate('/matches')
+      navigate('/matches', {replace:true, state: reversible && reason !== 'safety' ? {undo:matchId, until:Date.now()+29000} : null})
     },
   })
 
@@ -60,8 +62,7 @@ export function RejectConfirmDialog({
       className="cohab-desktop:max-w-[440px]"
     >
       <p className="text-[14px] cohab-desktop:text-[13.5px] leading-[1.55] text-cohab-muted mb-4">
-        This ends the match for both of you. Any conversation stays visible, but neither of you
-        can pick this back up from here.
+        {reversible && reason!=='safety' ? 'This removes the match for both of you. You can undo it for a few seconds.' : 'This ends the match and closes the conversation for both of you.'}
       </p>
       <p className="text-[12.5px] font-medium text-cohab-ink mb-2">Why? (optional, never shown to them)</p>
       <div className="flex flex-wrap gap-2 mb-6">

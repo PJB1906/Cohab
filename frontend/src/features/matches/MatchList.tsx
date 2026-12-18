@@ -1,3 +1,7 @@
+import { Breakdown, Compare, Skeletons, UndoPass } from './DecisionTools'
+import { usePreviews } from './previews'
+import { Discover } from './Discover'
+import type { SearchResult } from '@/components/Assistant'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -117,16 +121,22 @@ export function MatchList() {
   const { data: insights } = useQuery({ queryKey: ['matches', 'insights'], queryFn: insightsApi.get, staleTime: 60_000 })
   const noProfile = insights !== undefined && insights.pool === null
 
+  const [selection, setSelection] = useState<string[]>([])
+  const [preview,inspect] = useState<string>()
+  const [search,apply] = useState<SearchResult>()
+  const previews = usePreviews(data??[])
+  const picked = (data??[]).filter(item=>selection.includes(item.match_id))
+  const remove = (id:string) => setSelection(list=>list.filter(x=>x!==id))
   const [showFilters, setShowFilters] = useState(false)
   const [showInsights, setShowInsights] = useState(false)
   // Keep choices in memory across visits to a match or chat. Logout clears the cache.
   const { data: user } = useSession()
   const client = useQueryClient()
   const key = ['browse-filters', user?.id]
-  const { data: current } = useQuery({
+  const { data: currentFilters } = useQuery({
     queryKey: key, queryFn: () => defaults, enabled: false, initialData: defaults,
   })
-  const { sortBy, seekerFilter, rentMin, rentMax, cities, localities, room, moveWindow } = current
+  const { sortBy, seekerFilter, rentMin, rentMax, cities, localities, room, moveWindow } = currentFilters
   function change(patch: Partial<Filters>) {
     client.setQueryData<Filters>(key, prev => ({ ...defaults, ...prev, ...patch }))
   }
@@ -153,6 +163,7 @@ export function MatchList() {
   )
 
   function resetFilters() {
+    apply(undefined)
     change({ ...defaults, sortBy })
   }
 
@@ -161,13 +172,13 @@ export function MatchList() {
     const min = rentMin ? Number(rentMin.replace(/[^\d]/g, '')) || null : null
     const max = rentMax ? Number(rentMax.replace(/[^\d]/g, '')) || null : null
     const list = data.filter((m) =>
-      matchesFilters(m, seekerFilter, cities, localities, room, moveWindow, min, max, myMoveIn),
+      (!search || search.ids.includes(m.match_id)) && matchesFilters(m, seekerFilter, cities, localities, room, moveWindow, min, max, myMoveIn),
     )
     if (sortBy === 'budget') {
       return [...list].sort((a, b) => a.budget_min - b.budget_min)
     }
     return list
-  }, [data, seekerFilter, cities, localities, room, moveWindow, rentMin, rentMax, sortBy, myMoveIn, invalidRent])
+  }, [data, seekerFilter, cities, localities, room, moveWindow, rentMin, rentMax, sortBy, myMoveIn, invalidRent, search])
 
   /** Identity of the current result set — re-runs the card stagger whenever
    * filtering or sorting actually changed what is on screen, which is the
@@ -175,6 +186,7 @@ export function MatchList() {
    * count, so swapping one city for another of the same size still replays. */
   const runKey = useMemo(() => filtered.map((m) => m.match_id).join(','), [filtered])
 
+  const current = filtered.find(m=>m.match_id===preview)
   const excludedCount = (data?.length ?? 0) - filtered.length
   const filterCount = cities.length + localities.length + [seekerFilter !== 'all', room !== 'any', moveWindow !== 'any', rentMin || rentMax].filter(Boolean).length
   const countLine = data ? `${filtered.length} ${filtered.length === 1 ? 'match' : 'matches'}` : 'Your matches'
@@ -356,6 +368,8 @@ export function MatchList() {
           <PageBanner photo="/photos/living-bright.webp" title={countLine} size="sm" className="min-h-0">
             <p className="text-sm text-white max-w-[38ch]">Scores reflect your current preferences. Chat when you both show interest.</p>
           </PageBanner>
+          <UndoPass/>
+          {data && data.length>0 && <Discover items={data} search={search} apply={apply}/>}
           <div className="flex gap-1 sm:gap-2 items-center py-3 sm:py-4">
             <button type="button" onClick={() => setShowFilters(true)} aria-haspopup="dialog"
               className="lg:hidden inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 h-11 rounded-full border border-cohab-border bg-cohab-card text-sm font-semibold text-cohab-ink">
@@ -388,19 +402,33 @@ export function MatchList() {
             <p role="alert" className="text-sm mb-4">Date filter unavailable. <button className="text-cohab-primary font-bold" onClick={() => profile.refetch()}>Try again</button></p>
           )}
           {pendingBanner}
-          {isLoading && <p role="status">Loading your matches…</p>}
+          {isLoading && <Skeletons/>}
+          {previews.isError && <button className="py-2 text-sm underline" onClick={()=>previews.refetch()}>Reload compatibility details</button>}
+          <Compare items={picked} info={previews.data??{}} clear={()=>setSelection([])} remove={remove}/>
           {error && <p role="alert">Couldn’t load matches. <button className="text-cohab-primary font-bold" onClick={() => refetch()}>Try again</button></p>}
           {emptyMessage && (
             <EmptyState art="searching" title={data?.length ? 'No matches fit these filters' : 'No matches yet'}
-              action={filterCount ? <button onClick={resetFilters} className={emptyActionClass}>Clear filters</button> : undefined}>
+              action={filterCount || search ? <button onClick={resetFilters} className={emptyActionClass}>Clear filters</button> : undefined}>
               {emptyMessage}
             </EmptyState>
           )}
           {data?.length === 0 && !noProfile && <MatchInsightsPanel listSize={0} />}
           {profilePrompt}
-          <RevealGroup className="grid grid-cols-1 cohab-desktop:grid-cols-2 gap-4" runKey={runKey}>
-            {filtered.map(item => <MatchCard key={item.match_id} item={item} />)}
-          </RevealGroup>
+          <div className={cn(current && 'min-[1100px]:grid min-[1100px]:grid-cols-2 gap-4 items-start')}>
+            <RevealGroup className={cn('grid grid-cols-1 gap-4',!current && 'cohab-desktop:grid-cols-2')} runKey={runKey}>
+              {filtered.map(item => <MatchCard key={item.match_id} item={item} info={previews.data?.[item.match_id]}
+                picked={selection.includes(item.match_id)} full={picked.length>=3}
+                toggle={()=>selection.includes(item.match_id)?remove(item.match_id):setSelection([...picked.map(m=>m.match_id),item.match_id])}
+                inspect={()=>inspect(item.match_id)}/>)}
+            </RevealGroup>
+            {current && <aside className="hidden min-[1100px]:block sticky top-[132px] max-h-[calc(100dvh-150px)] overflow-auto surface rounded-[22px] p-5">
+              <div className="flex justify-between gap-4 items-center mb-3">
+                <Link to={'/matches/'+current.match_id} className="text-xl font-bold">{current.candidate_name} ↗</Link>
+                <button onClick={()=>inspect(undefined)} className="text-sm text-cohab-primary font-bold h-11">Close</button>
+              </div>
+              <Breakdown info={previews.data?.[current.match_id]}/>
+            </aside>}
+          </div>
         </div>
       </div>
       <Dialog open={showFilters} onClose={() => setShowFilters(false)} title="Filters" className="max-w-xl">

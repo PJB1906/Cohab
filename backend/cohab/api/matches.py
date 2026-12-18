@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import BackgroundTasks, APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from cohab.api.deps import get_active_weight_set, get_db, require_verified_user
@@ -139,6 +139,9 @@ def get_explanation(
         candidate_avatar_url=r.candidate.avatar_url,
         listing=(
             MatchListingSummary(
+                description=r.listing.description,
+                campus_km=r.listing.campus_km,
+                verified=r.listing.review_status == "approved",
                 locality=r.listing.locality,
                 rent_per_person=r.listing.rent_per_person,
                 deposit=r.listing.deposit,
@@ -148,7 +151,7 @@ def get_explanation(
                 photos=list(r.listing.photos or []),
                 current_housemates=r.listing.current_housemates,
             )
-            if r.listing is not None
+            if r.listing is not None and r.listing.available
             else None
         ),
         weight_set_version=weight_set.version,
@@ -157,6 +160,7 @@ def get_explanation(
 
 @router.post("/{match_id}/interest", response_model=ExpressInterestResponse)
 def express_interest(
+    background: BackgroundTasks,
     match_id: uuid.UUID,
     user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
@@ -164,6 +168,9 @@ def express_interest(
 ) -> ExpressInterestResponse:
     try:
         state = _service(db, weight_set).express_interest(user, match_id)
+        if state == "mutual":
+            from cohab.services.notifications import notify_pair
+            background.add_task(notify_pair, match_id, user.id)
     except MatchNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such match")
     except NotAParty:

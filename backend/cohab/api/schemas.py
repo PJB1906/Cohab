@@ -168,6 +168,8 @@ class ProfileOut(BaseModel):
 # --- listing ---------------------------------------------------------------
 
 class ListingUpsertRequest(BaseModel):
+    description: str | None = Field(default=None, max_length=800)
+    campus_km: float | None = Field(default=None, ge=0, le=500)
     locality: str = Field(min_length=1)
     rent_per_person: int = Field(gt=0)
     deposit: int = Field(ge=0)
@@ -179,6 +181,11 @@ class ListingUpsertRequest(BaseModel):
 
 
 class ListingOut(BaseModel):
+    description: str | None = None
+    campus_km: float | None = None
+    review_status: str | None = None
+    confirmed_at: datetime | None = None
+    available: bool = True
     locality: str
     rent_per_person: int
     deposit: int
@@ -237,6 +244,9 @@ class ExplanationCard(BaseModel):
 
 
 class MatchListingSummary(BaseModel):
+    description: str | None = None
+    campus_km: float | None = None
+    verified: bool = False
     """PRD §9 row 8: match detail shows "listing if applicable"."""
 
     locality: str
@@ -336,6 +346,7 @@ class PendingFeedbackOut(BaseModel):
 # --- chat -----------------------------------------------------------------
 
 class SendMessageRequest(BaseModel):
+    reply_id: uuid.UUID | None = None
     body: str = Field(min_length=1, max_length=2000)
     # PRD §9.1 item 1: the PII interrupt can be overridden once shown once
     # (e.g. a false positive) rather than being a permanent hard block.
@@ -351,6 +362,10 @@ class MessageOut(BaseModel):
     body: str
     created_at: datetime
     is_read: bool
+    reply_id: uuid.UUID | None = None
+    reactions: dict = Field(default_factory=dict)
+    pinned: bool = False
+    media_type: str | None = None
 
 
 class ContactStatusOut(BaseModel):

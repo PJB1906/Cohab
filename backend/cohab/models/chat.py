@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, ForeignKey, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cohab.models.base import Base, CreatedAtMixin, UUIDPKMixin
@@ -19,6 +19,11 @@ class Message(Base, UUIDPKMixin, CreatedAtMixin):
     )
     # Encrypted at rest under a server-held key — COHAB_PRD.md §10. Phase 1
     # stores plaintext; the encryption mechanism is a Phase 6 concern.
+    reply_id: Mapped[uuid.UUID | None]
+    reactions: Mapped[dict | None] = mapped_column(JSONB)
+    pinned: Mapped[bool] = mapped_column(default=False)
+    media_type: Mapped[str | None]
+    media_data: Mapped[str | None] = mapped_column(Text, deferred=True)
     body_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     flagged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     pii_detected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

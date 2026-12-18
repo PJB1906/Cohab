@@ -103,6 +103,10 @@ class ChatMessage:
     body: str
     created_at: datetime
     is_read: bool
+    reply_id: uuid.UUID | None = None
+    reactions: dict | None = None
+    pinned: bool = False
+    media_type: str | None = None
 
 
 def _open_thread(session: Session, row: MatchScore, actor_id: uuid.UUID) -> None:
@@ -167,11 +171,17 @@ class ChatService:
         return self.session.scalar(stmt) or 0
 
     def send_message(
-        self, sender: User, match_id: uuid.UUID, body: str, confirm: bool = False
+        self, sender: User, match_id: uuid.UUID, body: str, confirm: bool = False,
+        *, reply_id: uuid.UUID | None = None, media_type: str | None = None, media_data: str | None = None
     ) -> ChatMessage:
         row = load_match(self.session, sender, match_id)
         ensure_pair_active(self.session, row)
         _open_thread(self.session, row, sender.id)
+
+        if reply_id and not self.session.scalar(select(Message.id).where(
+            Message.id == reply_id, Message.match_score_id == match_id
+        )):
+            raise MatchNotFound(reply_id)
 
         window_start = datetime.now(timezone.utc) - timedelta(minutes=1)
         if (
@@ -192,6 +202,9 @@ class ChatService:
         message = Message(
             match_score_id=match_id,
             sender_id=sender.id,
+            reply_id=reply_id,
+            media_type=media_type,
+            media_data=media_data,
             body_encrypted=encrypt_message(body),
             flagged=self.abuse_flagger.flag(body),
             pii_detected=pii_hit,
@@ -207,6 +220,7 @@ class ChatService:
             body=body,
             created_at=message.created_at,
             is_read=message.is_read,
+            reply_id=reply_id, media_type=media_type,
         )
 
     def mark_read(self, reader: User, match_id: uuid.UUID, up_to: datetime | None = None) -> int:
@@ -256,6 +270,7 @@ class ChatService:
                 body=decrypt_message_safe(m.body_encrypted),
                 created_at=m.created_at,
                 is_read=m.is_read,
+                reply_id=m.reply_id, reactions=m.reactions, pinned=m.pinned, media_type=m.media_type,
             )
             for m in messages
         ]

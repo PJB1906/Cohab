@@ -27,6 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from cohab.services.safety import is_blocked_between
 from cohab.models import MatchScore, SavedMatch, User
 from cohab.services.match_access import MatchNotFound, NotAParty, load_match
 from cohab.services.matches import _load_candidate
@@ -104,6 +105,8 @@ class SavedService:
         already been committed: an orphaned bookmark and a 404 response for
         what looked, from the DB's point of view, like a successful save."""
         match_row = load_match(self.session, user, match_id)
+        if is_blocked_between(self.session, match_row.user_id_a, match_row.user_id_b):
+            raise MatchNotFound(match_id)
         other_id = match_row.user_id_b if user.id == match_row.user_id_a else match_row.user_id_a
         if _load_candidate(self.session, user.id) is None or _load_candidate(self.session, other_id) is None:
             raise MatchNotFound(match_id)
@@ -147,7 +150,7 @@ class SavedService:
         entries: list[SavedMatchEntry] = []
         for saved in rows:
             match_row = self.session.get(MatchScore, saved.match_score_id)
-            if match_row is None:
+            if match_row is None or is_blocked_between(self.session, match_row.user_id_a, match_row.user_id_b):
                 continue  # FK-guaranteed not to happen; defensive only
             try:
                 entries.append(self._entry(user, saved, match_row))

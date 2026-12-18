@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
  * new theme growing out of the button. Falls back to an instant switch. */
 function reveal(e: React.MouseEvent<HTMLButtonElement>, apply: () => void): void {
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } }
-  if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!doc.startViewTransition || (document.documentElement.dataset.reduce === 'yes' || window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
     apply()
     return
   }

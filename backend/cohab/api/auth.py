@@ -162,7 +162,10 @@ def password_reset_confirm(body: PasswordResetConfirm, response: Response, db: S
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
-def logout(response: Response, _user: User = Depends(get_current_user)) -> None:
+def logout(response: Response, _user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
+    if _user.push_token:
+        _user.push_token = None
+        db.commit()
     response.delete_cookie(SESSION_COOKIE_NAME, path="/")
 
 

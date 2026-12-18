@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useId, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -36,6 +37,8 @@ export function Dialog({
     document.body.style.overflow = 'hidden'
     panelRef.current?.focus()
     function onKey(e: KeyboardEvent) {
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]')
+      if (dialogs[dialogs.length-1] !== panelRef.current) return
       if (e.key === 'Escape') onCloseRef.current()
       if (e.key !== 'Tab' || !panelRef.current) return
       const controls = Array.from(panelRef.current.querySelectorAll<HTMLElement>(
@@ -62,7 +65,7 @@ export function Dialog({
 
   if (!open) return null
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 bg-[#0b1033]/55 backdrop-blur-[2px] flex items-end cohab-desktop:items-center justify-center z-50 cohab-desktop:p-4"
       onMouseDown={(e) => {
@@ -95,7 +98,7 @@ export function Dialog({
             </button>
           </div>
         )}
-        <div className="overflow-y-auto overscroll-contain p-6 pb-[calc(24px+env(safe-area-inset-bottom))] cohab-desktop:p-6">
+        <div className="overflow-y-auto overscroll-contain p-4 pb-[calc(16px+env(safe-area-inset-bottom))] cohab-desktop:p-6">
           {title !== undefined && (
             // aria-labelledby may point at an element hidden with
             // display:none, so this one id labels the dialog at every width.
@@ -116,6 +119,6 @@ export function Dialog({
           {children}
         </div>
       </div>
-    </div>
+    </div>, document.body,
   )
 }

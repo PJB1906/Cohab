@@ -8,7 +8,7 @@ verified, use `require_verified_user` instead.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import BackgroundTasks, APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -60,13 +60,18 @@ def get_profile(user: User = Depends(get_current_user), db: Session = Depends(ge
 @router.put("", response_model=ProfileOut)
 def put_profile(
     body: ProfileUpsertRequest,
+    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     text_encoder: TfidfSimilarity = Depends(get_text_encoder),
 ) -> ProfileOut:
     service = ProfileService(db, text_encoder)
+    first_profile = service.get(user) is None
     try:
         profile = service.save(user, body)
     except UnknownImportantAttribute as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"unknown attribute name(s): {exc.args[0]}")
+    if first_profile:
+        from cohab.services.notifications import new_member_alerts
+        background.add_task(new_member_alerts, user.id)
     return _to_out(profile, list(body.important_attributes))

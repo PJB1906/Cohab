@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from cohab.models.base import (
@@ -62,6 +62,13 @@ class User(Base, UUIDPKMixin, CreatedAtMixin, UpdatedAtMixin):
     # than a second login flow — set directly in the DB/seed for the pilot,
     # no self-service "become a moderator" endpoint.
     is_moderator: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    campus: Mapped[dict | None] = mapped_column(JSONB, deferred=True)
+    activity_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    alerts_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    push_token: Mapped[str | None] = mapped_column(deferred=True)
+    id_review: Mapped[str | None]
+    id_image: Mapped[str | None] = mapped_column(deferred=True)
 
     institution: Mapped["Institution"] = relationship(back_populates="users")
     verification_record: Mapped["VerificationRecord"] = relationship(

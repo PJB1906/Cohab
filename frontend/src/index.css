@@ -588,3 +588,26 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .btn-ink, .btn-ink::before, .btn-ink::after, .btn-badge, .btn-badge svg { transition: none !important; }
 }
+
+.browse-action {
+  display: inline-flex; align-items: center; gap: .4rem;
+  min-height: 44px; padding: 0 .75rem; border-radius: 999px;
+  background: var(--color-cohab-card); border: 1px solid var(--color-cohab-border);
+}
+.browse-action:hover { border-color: var(--color-cohab-primary); }
+.area-map {
+  background: repeating-radial-gradient(ellipse at 36% 39%,transparent 0 28px,var(--color-cohab-border) 29px 30px),
+    linear-gradient(74deg, transparent 47%,var(--color-cohab-card) 47% 48%,transparent 48%),
+    linear-gradient(165deg, transparent 40%,var(--color-cohab-card) 40% 41%,transparent 41%),
+    var(--color-cohab-tint);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .match-celebration { animation: celebrate .6s ease-out; }
+}
+@keyframes celebrate { 0%{opacity:0;transform:scale(.94)} 65%{transform:scale(1.015)} 100%{transform:scale(1)} }
+
+html[data-reduce="yes"] *, html[data-reduce="yes"] *::before, html[data-reduce="yes"] *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+html[data-large="yes"] { font-size: 112.5%; }
+html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-size: max(1rem, 16px); }

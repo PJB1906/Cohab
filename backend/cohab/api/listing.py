@@ -11,6 +11,7 @@ from cohab.api.deps import get_db, require_verified_user
 from cohab.api.schemas import ListingOut, ListingUpsertRequest
 from cohab.models import User
 from cohab.services.listing import ListingService, NotHasPlace
+from cohab.services.pii import detect_pii
 
 router = APIRouter(prefix="/listing", tags=["listing"])
 
@@ -29,6 +30,8 @@ def put_listing(
     user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> ListingOut:
+    if any(detect_pii(value) for value in (body.locality, body.description or "", *body.amenities)):
+        raise HTTPException(422, "Remove contact details from the listing. Use a neighbourhood only.")
     try:
         return ListingService(db).save(user, body)
     except NotHasPlace:

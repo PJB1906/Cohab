@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -30,11 +31,17 @@ installMagnetic()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
+      <MotionConfig reducedMotion={document.documentElement.dataset.reduce==='yes'?'always':'user'}>
       <BrowserRouter>
         <ErrorBoundary>
           <App />
         </ErrorBoundary>
       </BrowserRouter>
+      </MotionConfig>
     </QueryClientProvider>
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => console.warn('Install support unavailable'))
+}

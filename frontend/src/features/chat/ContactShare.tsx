@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { Dialog } from '@/components/ui/dialog'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { chatApi } from '@/api/chat'
@@ -25,6 +27,7 @@ const SAFETY_TIPS = [
 /** Screen 10 (PRD §9): explicit mutual consent, with in-person meeting
  * guidance shown "at the moment of greatest practical risk" (PRD §10). */
 export function ContactShare() {
+  const [confirm,setConfirm]=useState(false)
   const { matchId } = useParams<{ matchId: string }>()
   const queryClient = useQueryClient()
 
@@ -124,7 +127,7 @@ export function ContactShare() {
 
   function toggleConsent() {
     if (youConsented) withdrawMutation.mutate()
-    else shareMutation.mutate()
+    else setConfirm(true)
   }
 
   const consentStatusText = bothShared
@@ -137,6 +140,13 @@ export function ContactShare() {
 
   return (
     <AppShell hideBottomNav>
+      <Dialog title="Share your phone number?" open={confirm} onClose={()=>setConfirm(false)}>
+        <p className="text-sm mb-4">Once both of you agree, {firstName} can see and save your number. You can withdraw before then. After sharing, you can’t take back a number they’ve seen.</p>
+        <div className="flex gap-2 flex-wrap">
+          <Button onClick={()=>{setConfirm(false);shareMutation.mutate()}}>I agree to share</Button>
+          <Button variant="secondary" onClick={()=>setConfirm(false)}>Cancel</Button>
+        </div>
+      </Dialog>
       {/* Mobile */}
       <div className="cohab-desktop:hidden max-w-2xl mx-auto pb-28">
         <div className="flex items-center gap-1 px-2 py-1.5 border-b border-cohab-border-soft bg-cohab-card">
@@ -343,7 +353,7 @@ export function ContactShare() {
           ) : (
             <Button
               className="!rounded-xl"
-              onClick={() => shareMutation.mutate()}
+              onClick={()=>setConfirm(true)}
               disabled={shareMutation.isPending}
             >
               Agree to share my contact details

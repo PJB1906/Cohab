@@ -40,6 +40,7 @@ def _to_out(entry: SavedMatchEntry) -> SavedMatchOut:
             state=entry.state,
             course=entry.candidate.course,
             move_in_date=entry.candidate.move_in_date,
+            listing_locality=entry.candidate.listing_locality,
             listing_room_type=entry.candidate.listing_room_type,
             listing_available_from=entry.candidate.listing_available_from,
         ),

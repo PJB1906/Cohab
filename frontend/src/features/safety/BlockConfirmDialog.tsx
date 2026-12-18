@@ -40,7 +40,9 @@ export function BlockConfirmDialog({
       queryClient.invalidateQueries({ queryKey: ['matches'] })
       queryClient.removeQueries({ queryKey: ['threads'] })
       queryClient.removeQueries({ queryKey: ['chat'] })
-      queryClient.invalidateQueries({ queryKey: ['saved'] })
+      for (const key of ['campus', 'previews', 'saved', 'notifications']) {
+        queryClient.removeQueries({ queryKey: [key] })
+      }
       navigate('/matches')
     },
   })

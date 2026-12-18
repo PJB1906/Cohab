@@ -26,9 +26,9 @@ export const chatApi = {
     api.get<ChatMessage[]>(
       `/chat/${matchId}/messages${since ? `?since=${encodeURIComponent(since)}` : ''}`,
     ),
-  send: async (matchId: string, body: string, confirm = false): Promise<ChatMessage> => {
+  send: async (matchId: string, body: string, confirm = false, reply_id?: string): Promise<ChatMessage> => {
     try {
-      return await api.post<ChatMessage>(`/chat/${matchId}/messages`, { body, confirm })
+      return await api.post<ChatMessage>(`/chat/${matchId}/messages`, { body, confirm, reply_id })
     } catch (err) {
       if (err instanceof ApiError && err.status === 422 && isPiiWarning(err.detail)) {
         throw new PiiInterruptError(err.detail)

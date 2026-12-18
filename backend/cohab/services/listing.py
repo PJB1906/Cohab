@@ -4,6 +4,7 @@ decision: a `has_place` user can't pass Stage 1 without a listing row,
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -35,6 +36,10 @@ class ListingService:
             listing = Listing(user_id=user.id)
             self.session.add(listing)
 
+        listing.confirmed_at = datetime.now(timezone.utc)
+        listing.description = payload.description
+        listing.campus_km = payload.campus_km
+        listing.review_status = None
         listing.locality = payload.locality
         listing.rent_per_person = payload.rent_per_person
         listing.deposit = payload.deposit

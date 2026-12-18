@@ -95,6 +95,7 @@ class MatchScore(Base, UUIDPKMixin, CreatedAtMixin, UpdatedAtMixin):
 
     # v2 W1 instrumentation. `first_shown_at` is set by the first exposure,
     # `first_messaged_at` by the first chat message; neither is overwritten.
+    plan: Mapped[dict | None] = mapped_column(JSONB, deferred=True)
     rejection_reason: Mapped[str | None] = mapped_column(String, nullable=True)
     first_shown_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     first_messaged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
