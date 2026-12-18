@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
 
 interface Credit {
@@ -24,9 +23,7 @@ export function Credits() {
   return (
     <div className="min-h-screen bg-cohab-bg">
       <header className="max-w-[1100px] mx-auto px-5 h-[72px] flex items-center">
-        <Link to="/">
-          <Logo />
-        </Link>
+        <Logo />
       </header>
       <main className="max-w-[1100px] mx-auto px-5 pb-20">
         <h1 className="poster text-[64px] cohab-desktop:text-[96px]">Photo credits</h1>

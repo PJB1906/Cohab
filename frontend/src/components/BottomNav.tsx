@@ -26,7 +26,7 @@ export function MemberNav({ active, unread, mobile = false }: { active: string; 
               aria-label={count > 0 ? `${label}, ${count} unread ${count === 1 ? 'message' : 'messages'}` : label}
               aria-current={selected ? 'page' : undefined}
               className={cn(
-                'cohab-press flex items-center justify-center font-bold transition-colors',
+                'member-tab cohab-press flex items-center justify-center font-bold transition-colors',
                 mobile ? 'flex-col gap-1 rounded-2xl text-[12px] max-[350px]:text-[11px] h-[52px]' : 'rounded-full gap-2 text-sm px-2 min-[1360px]:px-3.5 h-10',
                 selected ? 'bg-cohab-tint text-cohab-primary' : 'text-cohab-muted hover:bg-cohab-row-tint hover:text-cohab-ink',
               )}

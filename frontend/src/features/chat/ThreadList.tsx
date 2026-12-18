@@ -19,7 +19,7 @@ function ThreadRow({ item, active }: { item: ChatThreadSummary; active: boolean 
     <Link
       to={`/matches/${item.match_id}/chat`}
       aria-current={active ? 'page' : undefined}
-      className={cn('flex items-center gap-3 rounded-2xl px-3 py-3.5 transition-colors',
+      className={cn('thread-row flex items-center gap-3 rounded-2xl px-3 py-3.5 transition-colors',
         active ? 'bg-cohab-tint' : 'hover:bg-cohab-row-tint')}
     >
       <Avatar name={item.candidate_name} src={item.avatar_url} size={46} />

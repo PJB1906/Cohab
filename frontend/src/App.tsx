@@ -49,11 +49,10 @@ const Credits = lazy(() => import('@/features/landing/Credits').then((m) => ({ d
 const LabFlow = lazy(() => import('@/features/study/LabFlow').then((m) => ({ default: m.LabFlow })))
 const PairFlow = lazy(() => import('@/features/study/PairFlow').then((m) => ({ default: m.PairFlow })))
 
-/** Signed in: straight to matches. Signed out: the public landing page. */
 function Home() {
   const { data: user, isLoading } = useSession()
   if (isLoading) return null
-  return user ? <Navigate to="/matches" replace /> : <Landing />
+  return <Landing signedIn={Boolean(user)} />
 }
 
 function Onboarding({ children }: { children: React.ReactNode }) {

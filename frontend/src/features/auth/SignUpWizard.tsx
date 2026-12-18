@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { PhotoUpload } from '@/components/PhotoUpload'
 import { Logo } from '@/components/Logo'
-import { Link } from 'react-router-dom'
 import { OptionRadio } from '@/components/OptionRadio'
 import { StepTransition } from '@/components/motion/StepTransition'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -139,7 +138,7 @@ export function SignUpWizard({
     return (
       <div className="min-h-dvh">
         <header className="mx-auto flex items-center justify-between max-w-[1180px] py-4 px-4 sm:px-6">
-          <Link to="/" aria-label="Cohab home"><Logo pilot={false} /></Link>
+          <Logo pilot={false} />
           <ThemeToggle iconOnly />
         </header>
         <StepTransition step="seeker">

@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { CARD_ROWS } from '@/data/studyCards'
@@ -13,9 +12,7 @@ export function StudyShell({ children, step }: { children: React.ReactNode; step
     <div className="min-h-screen bg-cohab-bg text-cohab-ink">
       <header className="border-b border-cohab-border-soft">
         <div className="max-w-[880px] mx-auto px-4 h-14 flex items-center gap-3">
-          <Link to="/study" className="cohab-press">
-            <Logo />
-          </Link>
+          <Logo />
           <span className="text-[12px] font-medium text-cohab-subtle border border-cohab-border rounded-full px-2 py-0.5">
             Research study
           </span>

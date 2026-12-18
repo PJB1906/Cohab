@@ -38,12 +38,9 @@ export const MOTION = {
   /** Vertical travel for an entrance, in px. Deliberately small — an
    * editorial layout that slides 40px reads as a slideshow, not a page. */
   rise: 16,
-  /** Route change. Longer than `fast` and travelling further than a reveal,
-   * because a whole screen replacing another is a bigger event than one card
-   * arriving — at 0.28s/10px the change was easy to miss entirely (D-13.16).
-   * Still enter-only, so navigation never feels slower than it is. */
-  page: 0.42,
-  pageRise: 24,
+  /** Brief, enter-only travel on route and form step changes. */
+  page: 0.3,
+  pageRise: 10,
   /** Per-item delay in a staggered group. */
   stagger: 0.06,
   /** Cap on total stagger time, so a 40-card list does not take 2.4s to

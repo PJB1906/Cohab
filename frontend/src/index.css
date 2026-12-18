@@ -612,3 +612,75 @@ html[data-reduce="yes"] *, html[data-reduce="yes"] *::before, html[data-reduce="
 }
 html[data-large="yes"] { font-size: 112.5%; }
 html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-size: max(1rem, 16px); }
+
+/* Use individual transforms so entrances preserve the collage's resting angles
+   and never compete with the buttons' pointer tracking. */
+@keyframes cohab-arrive {
+  from { opacity: 0; translate: 0 var(--entry-distance, 6px); }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes cohab-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes cohab-settle {
+  from { opacity: 0.6; scale: 0.9; }
+  to { opacity: 1; scale: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce="yes"]) {
+    --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+
+    .home-intro, .home-photos > img, .home-photos > div:first-of-type,
+    .home-photos > div:last-child > span {
+      --entry-distance: 12px;
+      animation: cohab-arrive 420ms var(--ease-ui) backwards;
+    }
+    .home-photos > img:nth-child(2) { animation-delay: 55ms; }
+    .home-photos > img:nth-child(3) { animation-delay: 95ms; }
+    .home-photos > div:first-of-type { animation-delay: 130ms; }
+    .home-photos > div:last-child > span:first-child { animation-delay: 185ms; }
+    .home-photos > div:last-child > span:last-child { animation-delay: 285ms; }
+
+    .dialog-scrim { animation: cohab-fade 150ms ease-out; }
+    .dialog-scrim > [role="dialog"] {
+      --entry-distance: 18px;
+      animation: cohab-arrive 240ms var(--ease-ui);
+    }
+    @media (min-width: 1220px) {
+      .dialog-scrim > [role="dialog"] { --entry-distance: 8px; }
+    }
+    .select-popup {
+      transform-origin: var(--radix-select-content-transform-origin);
+      animation: cohab-settle 150ms var(--ease-ui);
+    }
+    .cohab-expand, details[open] > :not(summary), [role="alert"] {
+      animation: cohab-arrive 190ms var(--ease-ui);
+    }
+    .habit-row:nth-child(n + 6) { animation: cohab-fade 200ms ease-out; }
+    .member-tab[aria-current="page"] svg {
+      animation: cohab-settle 220ms var(--ease-ui);
+    }
+    .cohab-brand svg, .member-tab svg, .cohab-press[aria-pressed] svg,
+    .thread-row > svg {
+      transition: scale 180ms var(--ease-ui), translate 200ms var(--ease-ui), rotate 200ms var(--ease-ui);
+    }
+    .cohab-brand:active svg, .member-tab:active svg { scale: 0.94; }
+    .cohab-press[aria-pressed="true"] svg { scale: 1.12; }
+    .browse-action, button[aria-pressed]:not(.cohab-press), [role="menuitemradio"],
+    [role="option"], [role="combobox"], header nav a:not(.cohab-press),
+    textarea, input:not([type="checkbox"], [type="radio"], [type="range"]) {
+      transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease,
+                  box-shadow 150ms ease, scale 140ms var(--ease-ui);
+    }
+    .browse-action:active, button[aria-pressed]:not(:disabled, .cohab-press):active {
+      scale: 0.98;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .cohab-brand:hover svg { translate: 0 -2px; rotate: -5deg; }
+      .member-tab:hover svg { translate: 0 -2px; }
+      .thread-row:hover > svg { translate: 3px 0; }
+    }
+  }
+}

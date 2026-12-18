@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useId } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -29,10 +30,19 @@ export function Logo({
   className,
   pilot = true,
   onDark = false,
-  ...rest
-}: { size?: 'default' | 'lg'; pilot?: boolean; onDark?: boolean } & React.HTMLAttributes<HTMLDivElement>) {
+}: { size?: 'default' | 'lg'; className?: string; pilot?: boolean; onDark?: boolean }) {
   return (
-    <div className={cn('flex items-center gap-2', className)} {...rest}>
+    <Link
+      to="/"
+      aria-label="Cohab home"
+      className={cn('cohab-brand inline-flex w-fit min-h-11 items-center gap-2 rounded-lg', className)}
+      onClick={(event) => {
+        // The footer link also returns to the top when we're already home.
+        if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+        }
+      }}
+    >
       <span className="inline-flex items-center gap-2.5">
         <Mark size={size === 'lg' ? 38 : 30} />
         <span className={cn('poster', onDark ? 'text-white' : 'text-cohab-ink', size === 'lg' ? 'text-[36px]' : 'text-[28px]')}>
@@ -49,6 +59,6 @@ export function Logo({
           Pilot
         </span>
       )}
-    </div>
+    </Link>
   )
 }

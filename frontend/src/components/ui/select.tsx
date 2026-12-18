@@ -52,7 +52,7 @@ export function Select({
           sideOffset={5}
           collisionPadding={12}
           align={icon ? 'end' : 'start'}
-          className="z-[120] w-[var(--radix-select-trigger-width)] min-w-52 max-w-[calc(100vw-24px)] max-h-[var(--radix-select-content-available-height)] rounded-2xl border border-cohab-border bg-cohab-card text-cohab-ink shadow-lg overflow-hidden"
+          className="select-popup z-[120] w-[var(--radix-select-trigger-width)] min-w-52 max-w-[calc(100vw-24px)] max-h-[var(--radix-select-content-available-height)] rounded-2xl border border-cohab-border bg-cohab-card text-cohab-ink shadow-lg overflow-hidden"
         >
           <Menu.Viewport className="p-1.5">
             {options.map((option) => (

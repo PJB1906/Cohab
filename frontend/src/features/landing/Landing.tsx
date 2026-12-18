@@ -42,7 +42,7 @@ const STEPS = [
 
 function HeroStack() {
   return (
-    <div aria-hidden className="relative w-full mx-auto max-w-[600px] aspect-[1.12]">
+    <div aria-hidden className="home-photos relative w-full mx-auto max-w-[600px] aspect-[1.12]">
       <img
         src="/photos/friends-couch.webp"
         alt=""
@@ -70,7 +70,9 @@ function HeroStack() {
   )
 }
 
-export function Landing() {
+export function Landing({ signedIn }: { signedIn: boolean }) {
+  const destination = signedIn ? '/matches' : '/login?mode=signup'
+  const action = signedIn ? 'Browse matches' : 'Find my roommate'
   return (
     <div className="min-h-screen bg-cohab-bg text-cohab-ink">
       <header className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10 h-16 sm:h-20 flex items-center gap-3 sm:gap-6">
@@ -82,16 +84,18 @@ export function Landing() {
         </nav>
         <div className="flex-1" />
         <ThemeToggle iconOnly className="hidden sm:flex" />
-        <Link to="/login" className="inline-flex items-center h-11 text-sm font-bold underline-offset-4 hover:underline whitespace-nowrap">
-          Log in
-        </Link>
-        <Link to="/login?mode=signup" className="cohab-press h-11 px-4 sm:px-6 rounded-full btn-ink text-sm font-bold inline-flex items-center whitespace-nowrap">
-          Join free
+        {!signedIn && (
+          <Link to="/login" className="inline-flex items-center h-11 text-sm font-bold underline-offset-4 hover:underline whitespace-nowrap">
+            Log in
+          </Link>
+        )}
+        <Link to={destination} className="cohab-press h-11 px-4 sm:px-6 rounded-full btn-ink text-sm font-bold inline-flex items-center whitespace-nowrap">
+          {signedIn ? 'My matches' : 'Join free'}
         </Link>
       </header>
 
       <section className="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-10 pt-7 pb-12 lg:py-[clamp(3rem,7vh,6rem)] grid lg:grid-cols-[1.06fr_1fr] gap-9 lg:gap-12 items-center">
-        <div>
+        <div className="home-intro">
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-cohab-muted">
             <ShieldCheck aria-hidden className="size-5 text-cohab-primary" /> For verified students
           </span>
@@ -102,8 +106,8 @@ export function Landing() {
             Find roommates who fit your budget and daily routine. Compare sleep schedules, chores and guest habits before you sign a lease.
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-6">
-            <Link to="/login?mode=signup" className="cohab-press h-14 pl-6 pr-5 rounded-full btn-ink text-base font-bold inline-flex items-center gap-4">
-              Find my roommate <ButtonArrow />
+            <Link to={destination} className="cohab-press h-14 pl-6 pr-5 rounded-full btn-ink text-base font-bold inline-flex items-center gap-4">
+              {action} <ButtonArrow />
             </Link>
             <a href="#how" className="inline-flex items-center gap-2 font-semibold text-sm h-11 hover:text-cohab-primary">
               How it works <ArrowDown className="size-4" aria-hidden />
@@ -246,10 +250,10 @@ export function Landing() {
             Ready to find a roommate?
           </h2>
           <Link
-            to="/login?mode=signup"
+            to={destination}
             className="cohab-press mt-10 h-16 pl-6 pr-4 rounded-full btn-ink text-[18px] font-bold inline-flex items-center gap-5"
           >
-            Find my roommate <ButtonArrow />
+            {action} <ButtonArrow />
           </Link>
         </div>
       </section>

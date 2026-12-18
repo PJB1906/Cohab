@@ -21,7 +21,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     const el = ref.current
     if (!el) return
 
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
 
     if (prefersReducedMotion()) {
       refreshScrollTriggers()

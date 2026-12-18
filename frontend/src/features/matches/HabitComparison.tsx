@@ -47,7 +47,7 @@ export function HabitComparison({ rows, name }: { rows: ChemistryRow[]; name: st
         </thead>
         <tbody>
           {visible.map((row) => (
-            <tr key={row.key} className="border-t border-cohab-border-soft">
+            <tr key={row.key} className="habit-row border-t border-cohab-border-soft">
               <th scope="row" className="font-medium py-3.5 pr-3">
                 {row.label}
               </th>

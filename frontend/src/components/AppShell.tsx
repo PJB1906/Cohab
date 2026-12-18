@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from '@/hooks/useSession'
 import { Logo } from '@/components/Logo'
 import { ThemeSwitch } from '@/components/ThemeSwitch'
@@ -47,15 +47,7 @@ export function AppShell({ children, hideBottomNav }: { children: React.ReactNod
         <ScrollProgress />
         <div className="max-w-[1440px] mx-auto px-4 cohab-desktop:px-6 h-14 cohab-desktop:h-[60px] flex items-center gap-1.5 sm:gap-3 cohab-desktop:gap-2 min-[1360px]:gap-4">
           <BackButton pathname={pathname} />
-          {/* The wordmark is the app's "home" affordance on both breakpoints —
-              it goes to /matches, which is what "/" redirects to (App.tsx). */}
-          <Link
-            to="/matches"
-            aria-label="Cohab — go to your matches"
-            className="flex items-center gap-6 cohab-desktop:gap-[34px] transition-opacity hover:opacity-70 cohab-press"
-          >
-            <Logo className="max-[460px]:[&>span:last-child]:hidden max-[390px]:[&>span>span]:hidden" />
-          </Link>
+          <Logo className="max-[460px]:[&>span:last-child]:hidden max-[390px]:[&>span>span]:hidden" />
           <MemberNav active={active} unread={unread} />
           {user?.is_moderator && (
             <nav aria-label="Moderator tools" className="hidden cohab-desktop:flex items-center gap-1">

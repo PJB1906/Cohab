@@ -4138,3 +4138,14 @@ The shared select uses Radix for touch, focus, keyboard navigation and
 viewport positioning. The account menu keeps a separate device theme
 option. Assistance buttons describe their action, and the confirmation
 explains what is shared with the AI service.
+
+### D-14.33 The logo always opens the homepage
+
+The shared logo links to the top of / for visitors and members. Members
+see links back to their matches in place of registration prompts. Signing
+in still goes directly to /matches.
+
+Entrance motion uses short distances and leaves controls available
+immediately. Both the device preference and the in-app setting disable
+the new effects. Mobile sheets have a little more travel than desktop
+dialogs to make their bottom edge origin clear.

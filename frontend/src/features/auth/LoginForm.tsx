@@ -320,7 +320,7 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
         )}
       </AnimatePresence>
 
-      <div className="flex flex-wrap gap-x-5 gap-y-2 mt-8 text-[12.5px] text-cohab-subtle">
+      <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 mt-8 text-[12.5px] text-cohab-subtle">
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="size-4 text-cohab-good" aria-hidden />
           Verified students only
@@ -330,7 +330,7 @@ export function LoginForm({ onSwitchToSignup, onLoggedIn }: { onSwitchToSignup: 
           Numbers stay hidden until you both agree
         </span>
       </div>
-      <p className="text-[12px] leading-[1.5] text-cohab-subtle mt-3">Cohab never handles rent, deposits or payments.</p>
+      <p className="text-center text-balance text-[12px] leading-[1.5] text-cohab-subtle mt-3">Cohab never handles rent, deposits or payments.</p>
     </div>
   )
 }

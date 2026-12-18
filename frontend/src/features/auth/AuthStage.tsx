@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import gsap from 'gsap'
+import { gsap, prefersReducedMotion } from '@/lib/motion'
 import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { Check } from 'lucide-react'
 import { Logo } from '@/components/Logo'
@@ -57,7 +57,7 @@ export function AuthStage() {
 
   useLayoutEffect(() => {
     const el = root.current
-    if (!el) return
+    if (!el || document.documentElement.dataset.reduce === 'yes') return
     const mm = gsap.matchMedia()
     mm.add('(prefers-reduced-motion: no-preference)', () => {
       gsap.from(el.querySelectorAll('[data-line] > span'), {
@@ -83,6 +83,7 @@ export function AuthStage() {
     <div
       ref={root}
       onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse' || prefersReducedMotion()) return
         const r = e.currentTarget.getBoundingClientRect()
         mxRaw.set((e.clientX - r.left) / r.width - 0.5)
         myRaw.set((e.clientY - r.top) / r.height - 0.5)

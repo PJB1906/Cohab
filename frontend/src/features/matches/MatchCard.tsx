@@ -150,7 +150,7 @@ export function MatchCard({
         </button>
       </div>
       {expanded && (
-        <div className="border-t border-cohab-border py-3 text-sm">
+        <div className="cohab-expand border-t border-cohab-border py-3 text-sm">
           <Trust info={info} />
           <p>{summary(item)}</p>
           {item.course && <p>{item.course}</p>}
