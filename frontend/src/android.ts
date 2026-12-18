@@ -20,13 +20,6 @@ export function photoError(error: unknown) {
     ? '' : 'Could not open the photo. Try another image or check camera access.'
 }
 
-export function feedback() {
-  if (android && document.documentElement.dataset.reduce !== 'yes') {
-    void import('@capacitor/haptics').then(({Haptics, ImpactStyle}) =>
-      Haptics.impact({ style: ImpactStyle.Light })).catch(() => {})
-  }
-}
-
 export function clearDrafts() {
   if (!android) return
   try {

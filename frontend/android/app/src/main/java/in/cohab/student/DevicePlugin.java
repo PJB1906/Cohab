@@ -11,6 +11,17 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "CohabDevice")
 public class DevicePlugin extends Plugin {
+    @PluginMethod public void tapFeedback(PluginCall call) {
+        MainActivity activity = (MainActivity) getActivity();
+        activity.runOnUiThread(() -> {
+            Boolean enabled = call.getBoolean("enabled");
+            if (enabled != null) activity.setTapFeedback(enabled);
+            JSObject state = new JSObject();
+            state.put("enabled", activity.hasTapFeedback());
+            call.resolve(state);
+        });
+    }
+
     @PluginMethod public void clearSession(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             CookieManager cookies = CookieManager.getInstance();

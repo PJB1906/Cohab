@@ -1,5 +1,5 @@
 import { Attachments } from './Attachments'
-import { android, feedback } from '@/android'
+import { android } from '@/android'
 import { Household } from './Household'
 import { Planning } from './Planning'
 import { cardHeading, icebreakers, type Plan } from './planningTools'
@@ -109,7 +109,6 @@ function Conversation({ matchId }: { matchId: string }) {
       chatApi.send(matchId, opts.body, opts.confirm, reply?.id),
     onSuccess: () => {
       atBottom.current = true
-      feedback()
       setDraft('')
       replyTo(undefined)
       queryClient.invalidateQueries({ queryKey: ['threads'] })

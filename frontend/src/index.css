@@ -566,6 +566,11 @@ html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-siz
   from { opacity: 0.6; scale: 0.9; }
   to { opacity: 1; scale: 1; }
 }
+@keyframes cohab-tab-in {
+  from { scale: .88; translate: 0 2px; }
+  60% { scale: 1.06; translate: 0 -1px; }
+  to { scale: 1; translate: 0 0; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce="yes"]) {
@@ -629,6 +634,21 @@ html[data-large="yes"] :is(p, label, input, textarea, button, select) { font-siz
     .habit-row:nth-child(n + 6) { animation: cohab-fade 200ms ease-out; }
     .member-tab[aria-current="page"] svg {
       animation: cohab-settle 220ms var(--ease-ui);
+    }
+    &[data-android] {
+      .member-tab[aria-current="page"] svg {
+        animation: cohab-tab-in 210ms var(--ease-ui);
+      }
+      .dialog-scrim > [aria-modal="true"] {
+        --entry-distance: 18px;
+        animation-duration: 195ms;
+      }
+      .dialog-scrim:not([aria-hidden="true"]) {
+        animation: cohab-fade 125ms ease-out;
+      }
+      [role="status"].fixed {
+        animation: cohab-arrive 165ms var(--ease-ui);
+      }
     }
     .cohab-brand svg, .member-tab svg, .cohab-press[aria-pressed] svg,
     .thread-row > svg {

@@ -37,7 +37,7 @@ export default function Download() {
           <p className="mt-3 text-sm text-cohab-muted">v{data.version} · {(data.bytes/1048576).toFixed(1)} MB · Android 7+ with an up-to-date WebView</p>
           <details className="mt-3 text-sm text-cohab-muted">
             <summary className="cursor-pointer font-semibold">Release details</summary>
-            <p className="my-2">Camera and gallery uploads, voice notes, offline drafts and optional app lock. An internet connection is required for live matches and chat.</p>
+            <p className="my-2">Tap feedback, quick transitions, camera and gallery uploads, voice notes, offline drafts and optional app lock. An internet connection is required for live matches and chat.</p>
             <p>SHA-256 checksum</p><code className="break-all text-xs">{data.sha256}</code>
           </details>
         </> : isPending ? <p className="mt-6" role="status">Checking the latest version…</p> :

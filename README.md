@@ -10,6 +10,8 @@ Cohab helps students find roommates who fit their budget and daily routine. Stud
 
 The Capacitor app packages the React interface locally. It needs an internet connection for sign-in, matches, photos and chat. It uses the same HTTPS API and cookie session as the web app, with a separate sign-in on the phone. Unsent text drafts stay on the device and are cleared on sign-out. The optional lock in Profile uses your device credentials or biometrics.
 
+Every tap in the Android app gives a short vibration when system touch feedback is enabled. Turn it off under **Profile → Privacy and safety → Vibrate on tap**. The separate **Reduce motion on this device** setting controls transitions. Scrolling and swiping do not trigger app vibrations.
+
 ### Building Android releases on Windows
 
 Use Node 22.12+, JDK 21, Android SDK 36 and Build Tools 35.0.0 and 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME`. From `frontend`, run `npm ci`, then `npm run build:android` and `npx cap sync android`. Open `frontend/android` in Android Studio or run `android\gradlew.bat -p android assembleDebug` to test a local build.

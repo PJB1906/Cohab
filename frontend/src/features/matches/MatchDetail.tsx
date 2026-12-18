@@ -1,5 +1,5 @@
 import { Gallery, Costs } from './DecisionTools'
-import { android, feedback, site } from '@/android'
+import { android, site } from '@/android'
 import { Assistant } from '@/components/Assistant'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -56,7 +56,6 @@ export function MatchDetail() {
   const interestMutation = useMutation({
     mutationFn: () => matchesApi.expressInterest(matchId!),
     onSuccess: (res) => {
-      feedback()
       if (res.state === 'mutual') setCelebrate(true)
       queryClient.setQueryData(['match', matchId], (prev: typeof data) =>
         prev ? { ...prev, state: res.state, you_expressed_interest: true } : prev,

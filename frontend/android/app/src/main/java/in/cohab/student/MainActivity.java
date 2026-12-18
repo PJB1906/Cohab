@@ -2,6 +2,8 @@ package in.cohab.student;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
@@ -20,6 +22,8 @@ public class MainActivity extends BridgeActivity {
     private static final int METHODS = BiometricManager.Authenticators.BIOMETRIC_WEAK
         | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
     private Button unlock;
+    private TapFeedback taps;
+    private boolean tapFeedbackEnabled;
     private BiometricPrompt prompt;
     private Runnable afterAuth;
     private Runnable onCancel;
@@ -29,6 +33,12 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(VoicePlugin.class);
         super.onCreate(state);
         if (bridge == null) return;
+        tapFeedbackEnabled = getPreferences(MODE_PRIVATE).getBoolean("tapFeedback", true);
+        taps = new TapFeedback(this, () -> {
+            if (tapFeedbackEnabled) {
+                getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            }
+        });
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 Uri uri = req.getUrl();
@@ -57,6 +67,20 @@ public class MainActivity extends BridgeActivity {
                 }
             });
         if (lockedByDefault()) cover();
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (taps != null) taps.observe(event);
+        return super.dispatchTouchEvent(event);
+    }
+
+    void setTapFeedback(boolean enabled) {
+        tapFeedbackEnabled = enabled;
+        getPreferences(MODE_PRIVATE).edit().putBoolean("tapFeedback", enabled).apply();
+    }
+
+    boolean hasTapFeedback() {
+        return tapFeedbackEnabled;
     }
 
     boolean lockedByDefault() {

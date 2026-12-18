@@ -5,11 +5,18 @@ import { Network } from '@capacitor/network'
 import { device } from './device'
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { site } from './android'
+import { installTapMotion } from './lib/tapMotion'
 
 export function DeviceSettings() {
   const [locked, setLocked] = useState<boolean>()
+  const [haptics, setHaptics] = useState<boolean>()
+  const [changing, setChanging] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => { void device.lockStatus().then(result => setLocked(result.enabled)) }, [])
+  useEffect(() => {
+    void device.lockStatus().then(result => setLocked(result.enabled))
+    void device.tapFeedback().then(result => setHaptics(result.enabled))
+      .catch(() => setError('Could not read your vibration setting.'))
+  }, [])
   return <div>
     <label className="flex gap-3 items-center py-2">
       <input type="checkbox" className="size-5" disabled={locked === undefined} checked={!!locked}
@@ -21,11 +28,28 @@ export function DeviceSettings() {
       Lock Cohab when I leave the app
     </label>
     <p className="text-xs text-cohab-muted">Unlock with your fingerprint, face or device screen lock.</p>
+    <label className="mt-3 flex gap-3 items-center py-2">
+      <input type="checkbox" className="size-5" disabled={haptics === undefined || changing}
+        checked={!!haptics} onChange={async e => {
+          setChanging(true)
+          setError('')
+          try {
+            setHaptics((await device.tapFeedback({ enabled: e.target.checked })).enabled)
+          } catch {
+            setError('Could not change tap feedback. Try again.')
+          } finally {
+            setChanging(false)
+          }
+        }} />
+      Vibrate on tap
+    </label>
+    <p className="text-xs text-cohab-muted">Uses your phone’s touch vibration settings.</p>
     {error && <p role="alert">{error}</p>}
   </div>
 }
 
 export function AndroidShell() {
+  useEffect(installTapMotion, [])
   const navigate = useNavigate()
   const route = useRef(navigate)
   route.current = navigate
