@@ -136,7 +136,8 @@ Configure runtime variables through the hosting environment. The [environment te
 | `DATABASE_URL` | PostgreSQL connection string using the `postgresql+psycopg://` driver |
 | `SECRET_KEY` | Stable server secret for sessions and encrypted data. Changing it without migrating existing ciphertext can make messages unreadable. |
 | `COOKIE_SECURE` | Set to `True` for HTTPS deployments. |
-| `SMTP_*` or `RESEND_API_KEY`, plus `OTP_SENDER_EMAIL` | Deliver verification and password-reset emails. Configure a working sender before accepting registrations. |
+| `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` | Backend only. Use a transactional email key and the exact verified sender address. Either nonblank value selects Brevo HTTPS exclusively. Partial or malformed configuration disables sending. |
+| `SMTP_*` or `RESEND_API_KEY`, plus `OTP_SENDER_EMAIL` | Legacy alternatives when both Brevo settings are blank. SMTP takes precedence over Resend. Render Free blocks standard SMTP ports. |
 | `UPLOAD_DIR` or `R2_*` | Store uploads on a persistent volume or configure Cloudflare R2 for hosts with ephemeral disks. |
 | `GROQ_API_KEY` and `GROQ_MODEL` | Optional server-side language features. Keep credentials out of browser builds. |
 | `STUDY_ENABLED` | Set to `false` to close the research study. |

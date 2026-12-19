@@ -1,7 +1,7 @@
 export const project = 'Cohab is an independent, student-developed roommate matching platform created as part of an M.Sc. Data Science academic project at CHRIST University under faculty supervision.'
 export const email = 'puranjyotibera@gmail.com'
 export const mail = (topic: string) => 'mailto:' + email + '?subject=' + encodeURIComponent('Cohab - ' + topic)
-export const version = 'v1.0'
+export const version = 'v1.1'
 export const effectiveDate: string | null = '19 December 2026'
 
 export const pages = [

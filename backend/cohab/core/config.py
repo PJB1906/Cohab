@@ -28,6 +28,8 @@ OTP_LENGTH = 6  # proposed — not specified in any document
 OTP_TTL_MINUTES = 10  # proposed — not specified in any document
 OTP_MAX_ATTEMPTS = 5  # proposed — not specified in any document
 
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL", "").strip()
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY")
 OTP_SENDER_EMAIL = os.getenv("OTP_SENDER_EMAIL", "onboarding@resend.dev").strip()
 

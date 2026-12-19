@@ -15,7 +15,7 @@ try {
   const load = name => vite.ssrLoadModule('/src/features/landing/' + name + '.tsx')
   const { Landing } = await load('Landing')
   const { default: Policy } = await load('Policy')
-  const { pages, email } = await vite.ssrLoadModule('/src/features/landing/publicInfo.ts')
+  const { pages, email, version } = await vite.ssrLoadModule('/src/features/landing/publicInfo.ts')
   const { site } = await vite.ssrLoadModule('/src/android.ts')
   const shell = await readFile('dist/index.html', 'utf8')
   await mkdir('dist/public-pages', { recursive: true })
@@ -32,7 +32,8 @@ try {
     for (const [link] of pages) assert(body.includes('href="/' + link + '"'))
     for (const [, anchor] of body.matchAll(/href="#([^"]+)"/g)) assert(body.includes('id="' + anchor + '"'), anchor)
     if (slug) assert(body.includes('mailto:' + email))
-    if (slug === 'privacy') assert(body.includes('gmail.send') && body.includes('Limited Use'))
+    if (slug === 'privacy' || slug === 'terms') assert(body.includes(version))
+    if (slug === 'privacy') assert(body.includes('Brevo') && body.includes('gmail.send') && body.includes('Limited Use'))
     if (slug === 'contact') assert.equal(body.match(/subject=Cohab/g)?.length, 8)
     await writeFile('dist/public-pages/' + (slug || 'home') + '.html', html)
   }

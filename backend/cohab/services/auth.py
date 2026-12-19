@@ -25,7 +25,7 @@ from cohab.models import Institution, User, VerificationRecord
 from cohab.services.otp import OTPSender
 
 
-POLICY_VERSION = "v1.0"
+POLICY_VERSION = "v1.1"
 
 
 class AuthError(Exception):

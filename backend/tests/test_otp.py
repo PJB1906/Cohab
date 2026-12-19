@@ -10,6 +10,8 @@ from cohab.services.otp import ConsoleOTPSender, OTPDeliveryFailed, ResendOTPSen
 
 @pytest.fixture(autouse=True)
 def local_console(monkeypatch):
+    monkeypatch.setattr(otp_module, "BREVO_API_KEY", "")
+    monkeypatch.setattr(otp_module, "BREVO_SENDER_EMAIL", "")
     monkeypatch.setattr(otp_module, "ALLOW_CONSOLE_OTP", True)
 
 

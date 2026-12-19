@@ -10,7 +10,7 @@ from .test_auth import REGISTER_PAYLOAD, _email, _register
 
 @pytest.mark.parametrize("change", [
     {"adult_confirmed": False}, {"adult_confirmed": 1}, {"terms_accepted": False},
-    {"privacy_acknowledged": False}, {"policy_version": "stale"}, {},
+    {"privacy_acknowledged": False}, {"policy_version": "stale"}, {"policy_version": "v1.0"}, {},
 ])
 def test_registration_requires_current_declarations(client, institution, db_session, change):
     data = {**REGISTER_PAYLOAD, "email": _email(institution), **change}

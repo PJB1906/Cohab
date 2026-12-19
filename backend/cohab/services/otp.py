@@ -1,4 +1,4 @@
-"""OTP delivery via SMTP, Resend or the local development log."""
+"""OTP delivery via Brevo, SMTP, Resend or the local development log."""
 
 from __future__ import annotations
 
@@ -8,9 +8,12 @@ from email.mime.text import MIMEText
 from typing import Protocol, runtime_checkable
 
 import httpx
+from email_validator import EmailNotValidError, validate_email
 
 from cohab.core.config import (
     ALLOW_CONSOLE_OTP,
+    BREVO_API_KEY,
+    BREVO_SENDER_EMAIL,
     OTP_SENDER_EMAIL,
     OTP_TTL_MINUTES,
     RESEND_API_KEY,
@@ -43,6 +46,57 @@ class OTPDeliveryFailed(Exception):
     """Raised when the email provider rejects or fails to deliver the email —
     kept distinct from `InvalidOTP`/`OTPExpired` etc. (services/auth.py) so
     callers can tell "we couldn't send it" from "the user got it wrong"."""
+
+
+def brevo_configured() -> bool:
+    """Check local syntax only. Never look up sender DNS or contact Brevo."""
+    if not BREVO_API_KEY or not BREVO_API_KEY.isascii() or not BREVO_API_KEY.isprintable():
+        return False
+    if " " in BREVO_API_KEY or not BREVO_SENDER_EMAIL:
+        return False
+    try:
+        validate_email(BREVO_SENDER_EMAIL, check_deliverability=False)
+    except EmailNotValidError:
+        return False
+    return True
+
+
+class BrevoOTPSender:
+    """Submit one transactional message. Acceptance cannot confirm inbox delivery."""
+
+    def __init__(self, api_key: str, from_email: str) -> None:
+        self._api_key = api_key
+        self._from_email = from_email
+
+    def send(self, email: str, code: str) -> None:
+        try:
+            response = httpx.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={"api-key": self._api_key},
+                json={
+                    "sender": {"name": "Cohab", "email": self._from_email},
+                    "to": [{"email": email}],
+                    "subject": "Your Cohab verification code",
+                    "textContent": (
+                        f"Your Cohab verification code is {code}. "
+                        f"It expires in {OTP_TTL_MINUTES} minutes. Do not share this code."
+                    ),
+                },
+                timeout=10.0,
+                follow_redirects=False,
+                trust_env=False,
+            )
+            if response.status_code != 201:
+                logger.warning("Brevo OTP submission rejected (HTTP %d)", response.status_code)
+                raise OTPDeliveryFailed(f"Brevo returned HTTP {response.status_code}")
+            body = response.json()
+        except (httpx.HTTPError, ValueError):
+            logger.warning("Brevo OTP transport or response error")
+            raise OTPDeliveryFailed("Brevo request failed") from None
+        message_id = body.get("messageId") if isinstance(body, dict) else None
+        if not isinstance(message_id, str) or not message_id.strip():
+            logger.warning("Brevo OTP acceptance unconfirmed")
+            raise OTPDeliveryFailed("Missing Brevo message ID")
 
 
 class ResendOTPSender:
@@ -114,6 +168,10 @@ class SMTPOTPSender:
 
 def get_otp_sender() -> OTPSender:
     """Pick one provider. Never retry a failed delivery through another provider."""
+    if BREVO_API_KEY or BREVO_SENDER_EMAIL:
+        if not brevo_configured():
+            return UnconfiguredOTPSender()
+        return BrevoOTPSender(BREVO_API_KEY, BREVO_SENDER_EMAIL)
     if SMTP_HOST and SMTP_USER and SMTP_PASSWORD:
         return SMTPOTPSender(
             host=SMTP_HOST, port=SMTP_PORT, user=SMTP_USER, password=SMTP_PASSWORD, from_email=OTP_SENDER_EMAIL
