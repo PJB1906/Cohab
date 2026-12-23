@@ -41,6 +41,17 @@ class SlidingWindowLimiter:
                     del self._events[k]
             return True
 
+    def forget(self, key: str) -> None:
+        """Clear one key, for example after a successful login."""
+        with self._lock:
+            self._events.pop(key, None)
+
+    def undo(self, key: str) -> None:
+        """Take back the latest event, for an attempt that proved legitimate."""
+        with self._lock:
+            if self._events.get(key):
+                self._events[key].pop()
+
     def reset(self) -> None:
         with self._lock:
             self._events.clear()
@@ -68,3 +79,10 @@ def limit_study_creation(request: Request) -> None:
             status.HTTP_429_TOO_MANY_REQUESTS,
             "Too many new study sessions from this network right now. Please try again later.",
         )
+
+
+# Failed logins, per 15 minutes. The per-account cap holds even if the caller
+# forges X-Forwarded-For; password reset still works while it is in force.
+login_per_account_client = SlidingWindowLimiter(5, 900)
+login_per_account = SlidingWindowLimiter(20, 900)
+login_per_client = SlidingWindowLimiter(100, 900)  # a whole campus can share one address

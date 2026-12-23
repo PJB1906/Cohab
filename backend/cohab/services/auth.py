@@ -292,6 +292,7 @@ class AuthService:
             raise AccountNotActive(user.account_status)
 
         user.password_hash = hash_password(new_password)
+        user.session_version += 1  # sign out every existing session
         record.otp_hash = None
         record.otp_expires_at = None
         if record.status != "verified":

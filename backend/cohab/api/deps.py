@@ -11,9 +11,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 
 from cohab.core.config import SESSION_COOKIE_NAME
-from cohab.core.security import decode_session_token
+from cohab.core.security import decode_session
 from cohab.db import SessionLocal
-from cohab.models import User, WeightSet
+from cohab.models import RevokedSession, User, WeightSet
 from cohab.services.matching.text import TfidfSimilarity
 
 
@@ -27,9 +27,13 @@ def get_db() -> Generator[Session, None, None]:
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     token = request.cookies.get(SESSION_COOKIE_NAME)
-    user_id = decode_session_token(token) if token else None
-    user = db.get(User, user_id) if user_id else None
-    if user is None:
+    claims = decode_session(token) if token else None
+    user = db.get(User, claims.user_id) if claims else None
+    if (
+        user is None
+        or claims.version != user.session_version
+        or (claims.sid and db.get(RevokedSession, claims.sid))
+    ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not authenticated")
     return user
 

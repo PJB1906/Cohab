@@ -7,8 +7,10 @@ session cookie is set here, not in the service — cookies are an HTTP concern.
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from cohab.api.deps import get_current_user, get_db
@@ -24,8 +26,14 @@ from cohab.api.schemas import (
     VerifyOTPRequest,
 )
 from cohab.core.config import COOKIE_SECURE, SESSION_COOKIE_NAME, SESSION_TTL_DAYS
-from cohab.core.security import create_session_token
-from cohab.models import User
+from cohab.core.ratelimit import (
+    client_key,
+    login_per_account,
+    login_per_account_client,
+    login_per_client,
+)
+from cohab.core.security import create_session_token, decode_session
+from cohab.models import RevokedSession, User
 from cohab.services.auth import (
     POLICY_VERSION,
     AccountNotActive,
@@ -53,7 +61,7 @@ def _set_session_cookie(response: Response, user: User, *, persistent: bool = Tr
     the browser drops the cookie when it closes (D-14.27)."""
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
-        value=create_session_token(user.id),
+        value=create_session_token(user.id, user.session_version),
         httponly=True,
         samesite="lax",
         secure=COOKIE_SECURE,
@@ -123,7 +131,22 @@ def verify(body: VerifyOTPRequest, response: Response, db: Session = Depends(get
 
 
 @router.post("/login", response_model=UserOut)
-def login(body: LoginRequest, response: Response, db: Session = Depends(get_db)) -> User:
+def login(
+    body: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)
+) -> User:
+    client = client_key(request)
+    account = str(body.email).strip().lower()
+    pair = f"{client}|{account}"
+    # Each attempt is counted before the password check, so parallel guesses count too.
+    if not (
+        login_per_account_client.hit(pair)
+        and login_per_account.hit(account)
+        and login_per_client.hit(client)
+    ):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many failed attempts. Try again in 15 minutes or reset your password.",
+        )
     service = AuthService(db, get_otp_sender())
     try:
         user = service.login(email=body.email, password=body.password)
@@ -131,6 +154,9 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "incorrect email or password")
     except AccountNotActive:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "account is not active")
+    login_per_account_client.forget(pair)
+    login_per_account.forget(account)
+    login_per_client.undo(client)
     _set_session_cookie(response, user, persistent=body.remember)
     return user
 
@@ -163,15 +189,28 @@ def password_reset_confirm(body: PasswordResetConfirm, response: Response, db: S
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "incorrect code")
     except AccountNotActive:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "account is not active")
+    login_per_account.forget(user.email)
     _set_session_cookie(response, user, persistent=body.remember)
     return user
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
-def logout(response: Response, _user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
-    if _user.push_token:
-        _user.push_token = None
-        db.commit()
+def logout(
+    request: Request,
+    response: Response,
+    _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    claims = decode_session(request.cookies.get(SESSION_COOKIE_NAME, ""))
+    if claims and claims.sid:
+        # Only this session ends; the same member stays signed in elsewhere.
+        db.execute(delete(RevokedSession).where(RevokedSession.expires_at < datetime.now(timezone.utc)))
+        db.merge(RevokedSession(sid=claims.sid, expires_at=claims.expires_at))
+    elif claims:
+        # An older cookie has no session id, so the only way to end it is to end all.
+        _user.session_version += 1
+    _user.push_token = None
+    db.commit()
     response.delete_cookie(SESSION_COOKIE_NAME, path="/")
 
 

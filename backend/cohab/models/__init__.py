@@ -12,6 +12,7 @@ from cohab.models.matching import MatchScore, WeightSet
 from cohab.models.preference import PreferenceProfile, UserAttributeWeight
 from cohab.models.safety import Moderator, Report, UserBlock
 from cohab.models.saved import SavedMatch
+from cohab.models.session import RevokedSession
 from cohab.models.user import User, VerificationRecord
 
 __all__ = [
@@ -31,6 +32,7 @@ __all__ = [
     "Moderator",
     "UserBlock",
     "SavedMatch",
+    "RevokedSession",
     "ConsentRecord",
     "MatchExposure",
     "MatchStateEvent",

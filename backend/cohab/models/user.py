@@ -48,6 +48,8 @@ class User(Base, UUIDPKMixin, CreatedAtMixin, UpdatedAtMixin):
         String, nullable=False, default="unverified"
     )
     account_status: Mapped[str] = mapped_column(String, nullable=False, default="active")
+    # Raised on password reset; tokens carrying an older value stop working.
+    session_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     # Cosmetic only, not read by any hard constraint or score — addition beyond
     # COHAB_PRD.md §5.2's ERD, confirmed with the user (Phase 1 planning).
     course: Mapped[str | None] = mapped_column(String, nullable=True)
